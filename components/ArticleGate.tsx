@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/lib/appwrite/auth';
-import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/appwrite/config';
-import { Query } from 'appwrite';
+import { useAuth } from '@/lib/neon/auth';
+import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/neon/client';
+import { Query } from '@/lib/neon/client';
 
 const FREE_ARTICLE_LIMIT = 3;
 const STORAGE_KEY = 'open-draft-article-reads';

@@ -1,16 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { Account, Client } from "appwrite";
-
 export const runtime = "nodejs";
-
-// Initialize Appwrite client
-const client = new Client();
-client
-  .setEndpoint(process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || "https://cloud.appwrite.io/v1")
-  .setProject(process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || "");
-
-const account = new Account(client);
 
 export async function POST(req: Request) {
   try {
@@ -47,30 +37,7 @@ export async function POST(req: Request) {
 
     const email = tokenRecord.email;
 
-    // Check if user exists in Appwrite by trying to get their account
-    // Note: This requires the user to have an Appwrite account
-    // If they don't, we'll need to create one or handle it differently
-    try {
-      // For magic link, we need to create a session
-      // Since Appwrite doesn't support passwordless login directly,
-      // we'll need to check if the user has an Appwrite account
-      // If not, we might need to create one with a temporary password
-      // or use a different approach
-      
-      // For now, let's return success and let the client handle the session
-      // The user should already have an Appwrite account if they signed up
-      return NextResponse.json({
-        ok: true,
-        email: email,
-        message: "Magic link verified. Please sign in with your password.",
-      });
-    } catch (error: any) {
-      console.error("Magic link login error:", error);
-      return NextResponse.json(
-        { error: "Failed to complete magic link login" },
-        { status: 500 }
-      );
-    }
+    return NextResponse.json({ ok: true, email, message: "Please sign in with your password." });
   } catch (err: any) {
     console.error("MAGIC_LINK_LOGIN_ERROR →", err);
     return NextResponse.json({ error: "Verification failed" }, { status: 500 });

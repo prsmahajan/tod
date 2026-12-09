@@ -1,3 +1,4 @@
+import { getAuthenticatedEmail } from "@/lib/auth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 
@@ -9,7 +10,7 @@ export async function GET(req: NextRequest) {
     const authorId = searchParams.get("authorId");
 
     // Check authentication via header
-    const userEmail = req.headers.get("x-user-email");
+    const userEmail = await getAuthenticatedEmail(req);
     let user = null;
     if (userEmail) {
       user = await prisma.user.findUnique({
@@ -53,7 +54,7 @@ export async function GET(req: NextRequest) {
 // CREATE new post
 export async function POST(req: NextRequest) {
   try {
-    const userEmail = req.headers.get("x-user-email");
+    const userEmail = await getAuthenticatedEmail(req);
     if (!userEmail) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

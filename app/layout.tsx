@@ -2,13 +2,13 @@ import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { GeistMono } from "geist/font/mono"
 import { Analytics } from "@vercel/analytics/next"
-import { Inter, Manrope, DM_Sans } from "next/font/google"
+import localFont from "next/font/local"
 import "./globals.css"
 import Providers from "@/components/Providers"
 import { PublicLayoutWrapper } from "@/components/PublicLayoutWrapper"
 import GoogleAnalytics from "@/components/GoogleAnalytics"
 import { ThemeProvider } from "@/components/ThemeProvider"
-import { AuthProvider } from "@/lib/appwrite/auth"
+import { AuthProvider } from "@/lib/neon/auth"
 import { ThemedToaster } from "@/components/ui/themed-toast"
 import { ROOT_METADATA_COPY } from "@/lib/homepage/content"
 import { buildRootMetadata } from "@/lib/homepage/metadata"
@@ -25,22 +25,22 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = buildRootMetadata()
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   variable: "--font-inter",
-  weight: ['400', '500', '700'],
+  weight: "100 900",
 })
 
-const manrope = Manrope({
-  subsets: ["latin"],
+const manrope = localFont({
+  src: "../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
   variable: "--font-heading",
-  weight: ['400', '700', '800'],
+  weight: "200 800",
 })
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
+const dmSans = localFont({
+  src: "../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
   variable: "--font-body",
-  weight: ['400', '500', '700'],
+  weight: "100 1000",
 })
 
 export default function RootLayout({

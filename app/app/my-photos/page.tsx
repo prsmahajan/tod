@@ -2,10 +2,10 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/lib/appwrite/auth';
-import { databases, storage, DATABASE_ID, COLLECTIONS, BUCKETS } from '@/lib/appwrite/config';
-import { Query } from 'appwrite';
-import type { UserPhoto } from '@/lib/appwrite/types';
+import { useAuth } from '@/lib/neon/auth';
+import { databases, storage, DATABASE_ID, COLLECTIONS, BUCKETS } from '@/lib/neon/client';
+import { Query } from '@/lib/neon/client';
+import type { UserPhoto } from '@/lib/neon/types';
 
 export default function MyPhotosPage() {
   const { user } = useAuth();

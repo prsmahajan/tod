@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/appwrite/auth';
+import { useAuth } from '@/lib/neon/auth';
 import Link from 'next/link';
 
 interface AuthModalProps {

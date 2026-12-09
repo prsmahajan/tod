@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useCallback, useRef, useEffect } from "react";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 import Icon from "@/components/Icon";
 import { useScroll } from "@/hooks/useScroll";

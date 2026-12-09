@@ -1,6 +1,7 @@
 import Razorpay from 'razorpay';
 import { NextRequest, NextResponse } from 'next/server';
-import { databases, DATABASE_ID, COLLECTIONS, Query } from '@/lib/appwrite/server';
+import { databases, DATABASE_ID, COLLECTIONS, Query } from '@/lib/neon/server';
+import { createRecord, findRecordForUpdate, getRecord, listRecords, updateRecord } from '@/lib/neon/records';
 import { syncSubscriptionToPostgres } from '@/lib/subscription-sync';
 import { getPlanDetails, PlanType, BillingCycle } from '@/lib/razorpay/plans';
 import { verifyWebhookSignature } from '@/lib/razorpay/verify-signature';
@@ -192,66 +193,50 @@ function subscriptionAmount(
   return getPlanDetails(planType, billingCycle, 'INR').amount;
 }
 
-function assertAppwriteTransactionSupport(): void {
-  const databaseApi = databases as unknown as Record<string, unknown>;
-  const requiredMethods = [
-    'createTransaction',
-    'getDocument',
-    'listDocuments',
-    'createDocument',
-    'updateDocument',
-    'updateTransaction',
-    'deleteTransaction',
-  ];
+function subscriptionStore() {
+  let version: bigint | undefined;
+  let staged: (() => Promise<unknown>) | undefined;
+  const collection = COLLECTIONS.SUBSCRIPTIONS;
 
-  if (requiredMethods.some((method) => typeof databaseApi[method] !== 'function')) {
-    throw new Error('Appwrite document transactions are required for subscription webhooks');
-  }
-}
-
-function isDocumentNotFound(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const appwriteError = error as { code?: unknown; type?: unknown };
-  return appwriteError.code === 404 || appwriteError.type === 'document_not_found';
-}
-
-async function readSubscriptionInTransaction(
-  transactionId: string,
-  subscriptionId: string,
-): Promise<StoredDocument | null> {
-  try {
-    const direct = await databases.getDocument<any>({
-      databaseId: DATABASE_ID,
-      collectionId: COLLECTIONS.SUBSCRIPTIONS,
-      documentId: subscriptionId,
-      transactionId,
-    });
-    if (
-      typeof direct.razorpaySubscriptionId === 'string'
-      && direct.razorpaySubscriptionId !== subscriptionId
-    ) {
-      throw new Error('Subscription document ID belongs to another Razorpay subscription');
-    }
-    return direct as StoredDocument;
-  } catch (error) {
-    if (!isDocumentNotFound(error)) throw error;
-  }
-
-  // Older subscriptions used generated document IDs. Keep their lookup inside
-  // this transaction so both old and new records receive the same CAS safety.
-  const response = await databases.listDocuments<any>({
-    databaseId: DATABASE_ID,
-    collectionId: COLLECTIONS.SUBSCRIPTIONS,
-    queries: [
-      Query.equal('razorpaySubscriptionId', subscriptionId),
-      Query.limit(2),
-    ],
-    transactionId,
-  });
-  if (response.documents.length > 1) {
-    throw new Error('Multiple documents found for the same Razorpay subscription');
-  }
-  return (response.documents[0] as StoredDocument | undefined) ?? null;
+  return {
+    createTransaction: async () => {
+      version = undefined;
+      staged = undefined;
+      return { $id: 'subscription-write' };
+    },
+    readDocument: async (_transactionId: string, providerId: string) => {
+      let record = await findRecordForUpdate(collection, providerId);
+      if (record && record.document.razorpaySubscriptionId !== providerId) {
+        throw new Error('Subscription record belongs to another Razorpay subscription');
+      }
+      if (!record) {
+        const { documents } = await listRecords(collection, [
+          Query.equal('razorpaySubscriptionId', providerId), Query.limit(2),
+        ]);
+        if (documents.length > 1) {
+          throw new Error('Multiple records found for the same Razorpay subscription');
+        }
+        if (documents[0]) record = await findRecordForUpdate(collection, documents[0].$id);
+      }
+      version = record?.version;
+      return record?.document ?? null;
+    },
+    readCommitted: (id: string) => getRecord(collection, id),
+    stageCreate: async (_transactionId: string, id: string, data: Record<string, unknown>) => {
+      staged = () => createRecord(collection, id, data);
+    },
+    stageUpdate: async (_transactionId: string, id: string, data: Record<string, unknown>) => {
+      const expected = version;
+      if (expected === undefined) throw new Error('Subscription revision is missing');
+      staged = () => updateRecord(collection, id, data, expected);
+    },
+    commitTransaction: async () => {
+      if (!staged) throw new Error('Subscription write is missing');
+      return staged();
+    },
+    rollbackTransaction: async () => { staged = undefined; },
+    deleteTransaction: async () => { staged = undefined; },
+  };
 }
 
 function subscriptionReconciliationState(subscription: Record<string, unknown>): string {
@@ -295,7 +280,6 @@ function buildSubscriptionDocument(
 }
 
 async function persistAuthoritativeSubscription(webhookEntity: Record<string, unknown>, payment?: any) {
-  assertAppwriteTransactionSupport();
   const reconciliation = await reconcileSubscriptionWebhook({
     webhookEntity,
     payment,
@@ -308,41 +292,7 @@ async function persistAuthoritativeSubscription(webhookEntity: Record<string, un
       existing as StoredDocument | null,
       payment,
     ),
-    store: {
-      createTransaction: async () => {
-        const transaction = await databases.createTransaction({ ttl: 30 });
-        return { $id: transaction.$id };
-      },
-      readDocument: readSubscriptionInTransaction,
-      readCommitted: (documentId) => databases.getDocument<any>({
-        databaseId: DATABASE_ID,
-        collectionId: COLLECTIONS.SUBSCRIPTIONS,
-        documentId,
-      }) as Promise<StoredDocument>,
-      stageCreate: (transactionId, documentId, data) => databases.createDocument<any>({
-        databaseId: DATABASE_ID,
-        collectionId: COLLECTIONS.SUBSCRIPTIONS,
-        documentId,
-        data,
-        transactionId,
-      }),
-      stageUpdate: (transactionId, documentId, data) => databases.updateDocument<any>({
-        databaseId: DATABASE_ID,
-        collectionId: COLLECTIONS.SUBSCRIPTIONS,
-        documentId,
-        data,
-        transactionId,
-      }),
-      commitTransaction: (transactionId) => databases.updateTransaction({
-        transactionId,
-        commit: true,
-      }),
-      rollbackTransaction: (transactionId) => databases.updateTransaction({
-        transactionId,
-        rollback: true,
-      }),
-      deleteTransaction: (transactionId) => databases.deleteTransaction({ transactionId }),
-    },
+    store: subscriptionStore(),
   });
 
   console.log(

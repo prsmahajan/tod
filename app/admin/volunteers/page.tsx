@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import { toast } from "sonner";
 
 interface Volunteer {
@@ -75,7 +75,7 @@ export default function VolunteersPage() {
         `/api/admin/volunteers?filter=${filter}&search=${encodeURIComponent(searchQuery)}`,
         {
           headers: {
-            "x-user-email": user.email,
+
           },
         }
       );
@@ -105,7 +105,7 @@ export default function VolunteersPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-email": user.email,
+
         },
         body: JSON.stringify(inviteForm),
       });
@@ -135,7 +135,7 @@ export default function VolunteersPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-email": user.email,
+
         },
         body: JSON.stringify({ role: newRole }),
       });
@@ -164,7 +164,7 @@ export default function VolunteersPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-email": user.email,
+
         },
         body: JSON.stringify({ role: "SUBSCRIBER" }),
       });

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { databases, DATABASE_ID, COLLECTIONS, Query } from "@/lib/appwrite/server";
+import { databases, DATABASE_ID, COLLECTIONS, Query } from "@/lib/neon/server";
 import {
   resolvePublicSupportStatus,
   type PublicSupportMode,

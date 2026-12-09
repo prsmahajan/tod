@@ -209,7 +209,6 @@ export default function LatestFeedingRecords() {
         <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
           {records.map((record) => (
             <article key={record.id} className="overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-card-bg)]">
-              {/* The API can return Appwrite preview URLs not covered by static Next image hosts. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={record.imageUrl}

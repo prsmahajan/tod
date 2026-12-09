@@ -55,11 +55,11 @@ export async function POST(
       `Subscription for ${updatedUser.email} extended ${days} days by admin ${admin.email} (now ends ${newEndDate.toISOString()})`,
     );
 
-    // Sync changes to Appwrite
+    // Sync changes to Neon
     try {
       await syncStatusFromPostgres(updatedUser.email);
     } catch (syncError) {
-      console.error('Error syncing to Appwrite:', syncError);
+      console.error('Error syncing to Neon:', syncError);
       // Don't fail the request if sync fails
     }
 

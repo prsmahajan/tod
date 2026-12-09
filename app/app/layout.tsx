@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { useAuth } from '@/lib/appwrite/auth';
+import { useAuth } from '@/lib/neon/auth';
 import { PageLoadingSkeleton } from '@/components/LoadingSpinner';
 
 interface NavItemProps {

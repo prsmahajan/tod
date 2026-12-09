@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import { toast } from "sonner";
 import { User, Mail, Calendar, FileText, Trash2, Check, X, Send } from "lucide-react";
 
@@ -48,7 +48,7 @@ export default function UsersPage() {
 
     try {
       const res = await fetch("/api/users", {
-        headers: { "x-user-email": user.email },
+
       });
       if (!res.ok) throw new Error("Failed to fetch users");
       const data = await res.json();
@@ -66,7 +66,7 @@ export default function UsersPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-email": user?.email || "",
+
         },
         body: JSON.stringify({ role: editRole }),
       });
@@ -93,7 +93,7 @@ export default function UsersPage() {
     try {
       const res = await fetch(`/api/users/${userId}`, {
         method: "DELETE",
-        headers: { "x-user-email": user?.email || "" },
+
       });
 
       if (!res.ok) {
@@ -136,7 +136,7 @@ export default function UsersPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-email': user?.email || '',
+
         },
       });
 

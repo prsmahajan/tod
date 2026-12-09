@@ -11,10 +11,10 @@ export default function ResetRequestPage() {
     e.preventDefault();
     setLoading(true);
     const email = String(new FormData(e.currentTarget).get("email"));
-    await fetch("/api/auth/reset/request", {
+    await fetch("/api/session/request-password-reset", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, redirectTo: "/reset/confirm" }),
     });
     setLoading(false);
     setSent(true); // Always show success (non-enumerating)

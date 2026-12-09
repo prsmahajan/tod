@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import AnimatedSection from '@/components/AnimatedSection';
 import Footer from '@/components/Footer';
-import { useAuth } from '@/lib/appwrite/auth';
+import { useAuth } from '@/lib/neon/auth';
 import Script from 'next/script';
 import { toast } from 'sonner';
 import { detectUserLocationClient } from '@/lib/geolocation';

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 
 export default function MagicLinkCompletePage() {
   const router = useRouter();
@@ -40,7 +40,7 @@ export default function MagicLinkCompletePage() {
 
         const email = verifyData.email;
 
-        // Appwrite requires password for email/password authentication
+        // Previously issued links still require a password
         // Since magic links don't provide a password, we'll redirect to login
         // with the email pre-filled so the user can enter their password
         router.replace(`/login?email=${encodeURIComponent(email)}&magicLinkVerified=true`);

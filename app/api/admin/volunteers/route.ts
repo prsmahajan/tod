@@ -1,11 +1,12 @@
+import { getAuthenticatedEmail } from "@/lib/auth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 
 // GET /api/admin/volunteers - Get all volunteers (users with non-subscriber roles)
 export async function GET(req: NextRequest) {
   try {
-    // Check authentication (support both Appwrite and NextAuth)
-    const userEmail = req.headers.get("x-user-email");
+    // Check the signed-in user
+    const userEmail = await getAuthenticatedEmail(req);
 
     if (!userEmail) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

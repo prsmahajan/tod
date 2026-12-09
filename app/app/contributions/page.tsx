@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/appwrite/auth';
-import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/appwrite/config';
-import { Query } from 'appwrite';
-import type { Transaction } from '@/lib/appwrite/types';
+import { useAuth } from '@/lib/neon/auth';
+import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/neon/client';
+import { Query } from '@/lib/neon/client';
+import type { Transaction } from '@/lib/neon/types';
 
 export default function ContributionsPage() {
   const { user } = useAuth();

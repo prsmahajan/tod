@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { databases, storage, DATABASE_ID, COLLECTIONS, BUCKETS } from '@/lib/appwrite/config';
-import { Query, ID } from 'appwrite';
-import type { UserPhoto } from '@/lib/appwrite/types';
+import { databases, storage, DATABASE_ID, COLLECTIONS, BUCKETS } from '@/lib/neon/client';
+import { Query, ID } from '@/lib/neon/client';
+import type { UserPhoto } from '@/lib/neon/types';
 
 export default function AdminPhotosPage() {
   const [photos, setPhotos] = useState<UserPhoto[]>([]);

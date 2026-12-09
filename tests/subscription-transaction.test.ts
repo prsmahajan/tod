@@ -341,7 +341,7 @@ test("a provider transition after commit triggers one bounded transactional reco
   assert.equal(transactional.counts.commit, 2);
 });
 
-test("charged-before-activation sync receives the actual committed Appwrite document", async () => {
+test("charged-before-activation sync receives the actual committed subscription record", async () => {
   const reconcile = (webhookPayment as typeof webhookPayment & {
     reconcileSubscriptionWebhook?: ReconcileSubscriptionWebhook;
   }).reconcileSubscriptionWebhook;
@@ -536,7 +536,7 @@ test("missing transaction support fails closed before provider or document work"
       return { id, status: "active" };
     }),
     store: {} as TransactionStore,
-  }), /Appwrite document transactions are required/i);
+  }), /Conditional record writes are required/i);
   assert.equal(providerFetches, 0);
 });
 

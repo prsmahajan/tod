@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
-import { useAuth, account } from '@/lib/appwrite/auth';
+import { useAuth } from '@/lib/neon/auth';
 import { toast } from 'sonner';
 import { Upload, User as UserIcon } from 'lucide-react';
 
@@ -29,9 +29,9 @@ export default function ProfilePage() {
       return;
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image size must be less than 5MB');
+    // Validate file size (max 4 MB)
+    if (file.size > 4 * 1024 * 1024) {
+      toast.error('Image size must be less than 4 MB');
       return;
     }
 
@@ -65,26 +65,7 @@ export default function ProfilePage() {
         throw new Error(error.error || 'Upload failed');
       }
 
-      const data = await response.json();
-      console.log('Upload response:', data);
-
-      // Update user preferences with avatar URL directly using Appwrite
-      try {
-        console.log('Updating Appwrite prefs with avatar:', data.url);
-        const prefsUpdate = await account.updatePrefs({
-          ...user.prefs,
-          avatar: data.url,
-        });
-        console.log('Prefs updated successfully:', prefsUpdate);
-      } catch (prefsError: any) {
-        console.error('Failed to update Appwrite prefs:', prefsError);
-        throw new Error(`Avatar uploaded but failed to save: ${prefsError.message}`);
-      }
-
-      // Refresh user data
       await refreshUser();
-      console.log('User data refreshed');
-
       toast.success('Profile picture updated successfully!');
     } catch (error: any) {
       console.error('Upload error:', error);
@@ -108,15 +89,12 @@ export default function ProfilePage() {
 
     setSavingName(true);
     try {
-      // Update name in Appwrite auth profile
-      await account.updateName(trimmed);
-
-      // Update name in PostgreSQL profile (used in admin dashboard, uploads, etc.)
-      await fetch('/api/user/profile', {
+      const response = await fetch('/api/user/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: trimmed }),
       });
+      if (!response.ok) throw new Error('Could not save your name');
 
       await refreshUser();
       toast.success('Name updated successfully');
@@ -188,7 +166,7 @@ export default function ProfilePage() {
               </button>
 
               <p className="mt-3 text-sm text-[var(--color-text-secondary)]">
-                JPG, PNG or GIF. Max size 5MB.
+                JPG, PNG or GIF. Max size 4 MB.
               </p>
             </div>
           </div>

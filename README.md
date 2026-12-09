@@ -46,8 +46,9 @@ See [FEATURES.md](./FEATURES.md) for complete implementation guides.
 ## 🛠 Tech Stack
 
 - **Framework:** Next.js 15 (App Router)
-- **Database:** PostgreSQL with Prisma ORM
-- **Auth:** NextAuth.js (JWT sessions)
+- **Database:** Neon Postgres with Prisma ORM
+- **Auth:** Better Auth with accounts and sessions in Neon Postgres
+- **Member uploads:** Neon Object Storage
 - **Email:** Resend API
 - **Editor:** TipTap (WYSIWYG)
 - **Payments:** Razorpay (pending integration)
@@ -122,6 +123,25 @@ After setup, create your first admin:
 ```bash
 npx tsx scripts/make-admin.ts your@email.com
 ```
+
+---
+
+## Neon on Vercel
+
+Set these variables in the Production environment before redeploying the Neon migration.
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Pooled Neon connection string for the production branch |
+| `DATABASE_URL_UNPOOLED` | Direct connection string for administrative work |
+| `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Neon Object Storage values from the same branch |
+| `APP_URL` or `BETTER_AUTH_URL` | The public app origin |
+| `NEXTAUTH_SECRET` or `BETTER_AUTH_SECRET` | A server-only session secret of at least 32 characters |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Google sign-in credentials, with `/api/session/callback/google` registered on the app origin |
+
+The private storage bucket is `tod-uploads`. Set `NEON_STORAGE_BUCKET` only if using a different name. Use the existing Resend, sender, and Razorpay settings. Existing users must sign in again when sessions move to Neon, and imported credentials can keep their existing passwords.
+
+The production build checks for the Neon schema and bucket before deployment. For a database restored from the original app, apply the SQL in the two December 9 Neon migration folders, then import a fresh private export with `node --import tsx scripts/import-neon-migration.ts EXPORT_DIRECTORY` using that database and bucket’s environment variables.
 
 ---
 

@@ -1,4 +1,4 @@
-import { databases, storage, DATABASE_ID, COLLECTIONS, BUCKETS, Query } from '@/lib/appwrite/server';
+import { databases, DATABASE_ID, COLLECTIONS, Query } from '@/lib/neon/server';
 import { createFeaturedFeedingResponse } from '@/lib/public-data/featured-feeding';
 
 async function loadUserPhotoDocuments(): Promise<unknown[]> {
@@ -20,12 +20,7 @@ export async function GET() {
   return createFeaturedFeedingResponse(
     {
       loadDocuments: loadUserPhotoDocuments,
-      getImageUrl: (imageId) => storage.getFilePreview(
-        BUCKETS.USER_UPLOADS,
-        imageId,
-        400,
-        300,
-      ).toString(),
+      getImageUrl: (imageId) => '/api/neon/files/' + encodeURIComponent(imageId),
     },
     (error) => console.error('Error fetching featured photos:', error),
   );

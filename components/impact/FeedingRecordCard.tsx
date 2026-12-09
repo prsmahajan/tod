@@ -76,7 +76,6 @@ function formatFeedDate(feedDate: string): string {
 export default function FeedingRecordCard({ record }: { record: FeaturedPhoto }) {
   return (
     <article className="overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-card-bg)]">
-      {/* Featured uploads may use Appwrite preview URLs outside the static Next image hosts. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={record.imageUrl}

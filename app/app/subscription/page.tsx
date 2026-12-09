@@ -3,10 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import Script from 'next/script';
 import Link from 'next/link';
-import { useAuth } from '@/lib/appwrite/auth';
-import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/appwrite/config';
-import { Query } from 'appwrite';
-import type { Subscription } from '@/lib/appwrite/types';
+import { useAuth } from '@/lib/neon/auth';
+import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/neon/client';
+import { Query } from '@/lib/neon/client';
+import type { Subscription } from '@/lib/neon/types';
 import { toast } from 'sonner';
 import SubscriptionCancellationContact from '@/components/account/SubscriptionCancellationContact';
 

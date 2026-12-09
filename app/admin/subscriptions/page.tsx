@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
-import { createAuthenticatedHeaders } from "@/lib/appwrite/auth";
 import { OneTimePaymentsTable } from "@/components/admin/OneTimePaymentsTable";
 import type { OneTimePayment } from "@/lib/admin/one-time-payments";
 
@@ -70,10 +69,9 @@ export default function SubscriptionsPage() {
   const fetchSubscriptions = useCallback(async () => {
     setLoading(true);
     try {
-      const headers = await createAuthenticatedHeaders();
       const res = await fetch(
         `/api/admin/subscriptions?supportType=${supportType}&filter=${filter}&search=${encodeURIComponent(searchQuery)}&page=${page}`,
-        { headers },
+        { credentials: "same-origin" },
       );
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -108,7 +106,7 @@ export default function SubscriptionsPage() {
     try {
       const res = await fetch(`/api/admin/subscriptions/${subscriptionId}/cancel`, {
         method: "POST",
-        headers: await createAuthenticatedHeaders(),
+        credentials: "same-origin",
       });
 
       if (res.ok) {
@@ -127,7 +125,8 @@ export default function SubscriptionsPage() {
     try {
       const res = await fetch(`/api/admin/subscriptions/${subscriptionId}/extend`, {
         method: "POST",
-        headers: { ...(await createAuthenticatedHeaders()), "Content-Type": "application/json" },
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ days }),
       });
 

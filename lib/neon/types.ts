@@ -1,4 +1,4 @@
-// Appwrite Document Types
+// Support and photo record types
 
 export interface Transaction {
   $id: string;

@@ -1,15 +1,12 @@
+import { getAuthenticatedEmail } from "@/lib/auth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 
 // GET /api/auth/check-role - Check user role by email
 export async function GET(req: NextRequest) {
   try {
-    const { searchParams } = new URL(req.url);
-    const email = searchParams.get("email");
-
-    if (!email) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 });
-    }
+    const email = await getAuthenticatedEmail(req);
+    if (!email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const user = await prisma.user.findUnique({
       where: { email: email.toLowerCase() },

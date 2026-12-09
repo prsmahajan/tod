@@ -66,11 +66,11 @@ export async function POST(
       `Subscription for ${updatedUser.email} cancelled by admin ${admin.email} (ends ${updatedUser.subscriptionEndsAt?.toISOString()})`,
     );
 
-    // Sync changes to Appwrite
+    // Sync changes to Neon
     try {
       await syncStatusFromPostgres(updatedUser.email);
     } catch (syncError) {
-      console.error('Error syncing to Appwrite:', syncError);
+      console.error('Error syncing to Neon:', syncError);
       // Don't fail the request if sync fails
     }
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import {
   CheckCircle,
   XCircle,
@@ -63,7 +63,7 @@ export default function ApprovalsPage() {
     setLoading(true);
     try {
       const res = await fetch("/api/admin/approvals", {
-        headers: { "x-user-email": user.email },
+
       });
       const data = await res.json();
 
@@ -98,7 +98,7 @@ export default function ApprovalsPage() {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          "x-user-email": user.email,
+
         },
         body: JSON.stringify({
           postId,

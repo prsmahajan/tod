@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -26,7 +26,7 @@ export function AdminHeader({ title, itemCount }: AdminHeaderProps) {
 
       try {
         const res = await fetch("/api/user/profile", {
-          headers: { "x-user-email": user.email },
+
         });
         if (res.ok) {
           const data = await res.json();
@@ -34,7 +34,7 @@ export function AdminHeader({ title, itemCount }: AdminHeaderProps) {
         }
       } catch (error) {
         console.error("Failed to fetch user avatar:", error);
-        // Fallback to Appwrite prefs
+        // Use the session profile as a fallback
         setUserAvatar(user.prefs?.avatar || null);
       }
     };

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef, memo, useMemo, useCallback } from "react";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import { User, LogOut, LayoutDashboard, Bookmark, Menu, X } from "lucide-react";
 import { LoginModal } from "@/components/LoginModal";
 import { ThemeToggle } from "@/components/ThemeToggle";

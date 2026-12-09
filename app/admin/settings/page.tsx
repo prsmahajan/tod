@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import Image from "next/image";
 
 export default function SettingsPage() {
@@ -26,7 +26,7 @@ export default function SettingsPage() {
 
   const getAuthHeaders = useCallback(() => ({
     "Content-Type": "application/json",
-    "x-user-email": user?.email || "",
+
   }), [user?.email]);
 
   const fetchSettings = useCallback(async () => {
@@ -35,7 +35,7 @@ export default function SettingsPage() {
     try {
       // Fetch site settings
       const settingsRes = await fetch("/api/settings", {
-        headers: { "x-user-email": user.email },
+
       });
       if (settingsRes.ok) {
         const data = await settingsRes.json();
@@ -44,11 +44,11 @@ export default function SettingsPage() {
 
       // Fetch user profile
       const profileRes = await fetch("/api/user/profile", {
-        headers: { "x-user-email": user.email },
+
       });
       if (profileRes.ok) {
         const profileData = await profileRes.json();
-        // Fallback to Appwrite prefs if PostgreSQL doesn't have avatar
+        // Use the session avatar if the profile has none
         const avatarUrl = profileData.avatar || user.prefs?.avatar || null;
         setUserProfile({ ...profileData, avatar: avatarUrl });
       }

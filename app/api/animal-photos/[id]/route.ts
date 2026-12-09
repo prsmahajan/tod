@@ -1,3 +1,4 @@
+import { getAuthenticatedEmail } from "@/lib/auth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { del } from "@vercel/blob";
@@ -8,7 +9,7 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
-    const userEmail = req.headers.get("x-user-email");
+    const userEmail = await getAuthenticatedEmail(req);
 
     if (!userEmail) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -59,7 +60,7 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    const userEmail = req.headers.get("x-user-email");
+    const userEmail = await getAuthenticatedEmail(req);
 
     if (!userEmail) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

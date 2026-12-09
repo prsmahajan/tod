@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useRef } from 'react';
-import { useAuth } from '@/lib/appwrite/auth';
-import { storage, databases, DATABASE_ID, COLLECTIONS, BUCKETS } from '@/lib/appwrite/config';
-import { ID } from 'appwrite';
+import { useAuth } from '@/lib/neon/auth';
+import { storage, databases, DATABASE_ID, COLLECTIONS, BUCKETS } from '@/lib/neon/client';
+import { ID } from '@/lib/neon/client';
 import { toast } from 'sonner';
 
 interface UploadedFile {
@@ -55,7 +55,7 @@ export default function UploadPage() {
     setUploading(true);
 
     try {
-      // Upload all files to Appwrite storage
+      // Upload each photo to Neon Object Storage
       const uploadedFileIds: string[] = [];
 
       for (const uploadedFile of files) {

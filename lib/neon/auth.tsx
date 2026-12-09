@@ -1,0 +1,89 @@
+'use client';
+
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createAuthClient } from 'better-auth/react';
+
+const authClient = createAuthClient({ basePath: '/api/session' });
+
+interface User {
+  $id: string;
+  email: string;
+  name: string;
+  emailVerification: boolean;
+  phone: string;
+  phoneVerification: boolean;
+  prefs: { avatar?: string | null };
+}
+
+export async function getCurrentUser(): Promise<User | null> {
+  const response = await fetch('/api/session/profile', { cache: 'no-store' });
+  return response.ok ? response.json() : null;
+}
+
+function checkResult(result: { error?: { message?: string } | null }) {
+  if (result.error) throw new Error(result.error.message || 'Authentication failed');
+}
+
+function useSessionActions() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const refreshUser = useCallback(async () => {
+    try {
+      setUser(await getCurrentUser());
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshUser().catch(() => setUser(null));
+  }, [refreshUser]);
+
+  return {
+    user,
+    loading,
+    refreshUser,
+    async login(email: string, password: string) {
+      checkResult(await authClient.signIn.email({ email, password }));
+      await refreshUser();
+    },
+    async signup(email: string, password: string, name: string) {
+      checkResult(await authClient.signUp.email({ email, password, name }));
+      await refreshUser();
+    },
+    async logout() {
+      checkResult(await authClient.signOut());
+      setUser(null);
+    },
+    async loginWithGoogle(redirectTo?: string) {
+      if (redirectTo) localStorage.setItem('authRedirect', redirectTo);
+      checkResult(await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: '/auth/callback',
+        errorCallbackURL: '/login?error=oauth_failed',
+      }));
+    },
+    async sendPasswordRecovery(email: string) {
+      checkResult(await authClient.requestPasswordReset({ email, redirectTo: '/reset/confirm' }));
+    },
+    async confirmPasswordRecovery(_userId: string, token: string, password: string) {
+      checkResult(await authClient.resetPassword({ token, newPassword: password }));
+    },
+    async sendVerificationEmail() {
+      if (!user) throw new Error('Sign in before requesting verification');
+      checkResult(await authClient.sendVerificationEmail({ email: user.email, callbackURL: '/app' }));
+    },
+  };
+}
+
+const AuthContext = createContext<ReturnType<typeof useSessionActions> | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  return <AuthContext.Provider value={useSessionActions()}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
+  return context;
+}

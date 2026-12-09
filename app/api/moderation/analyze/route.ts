@@ -7,7 +7,7 @@ import { getAuthenticatedUser } from "@/lib/auth-server";
 // POST /api/moderation/analyze - Analyze an image with AI
 export async function POST(req: NextRequest) {
   try {
-    // Allow authenticated users, system calls, or x-user-email header
+    // Allow authorized users or system calls
     const apiKey = req.headers.get("x-api-key");
     const isSystemCall = apiKey === process.env.CRON_SECRET;
 

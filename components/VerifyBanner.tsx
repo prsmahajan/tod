@@ -1,5 +1,5 @@
 "use client";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 
 export default function VerifyBanner() {
   const { user } = useAuth();

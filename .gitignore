@@ -34,3 +34,4 @@ PRODUCTION_ENV_SETUP.md
 *.tsbuildinfo
 next-env.d.ts
 /lib/generated/prisma
+.neon

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import Link from "next/link";
 import {
   Popover,
@@ -95,10 +95,10 @@ export function LoginModal({ children }: LoginModalProps) {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/magic-link/send", {
+      const res = await fetch("/api/session/sign-in/magic-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, callbackURL: "/auth/callback" }),
       });
 
       const data = await res.json();

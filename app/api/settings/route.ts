@@ -1,9 +1,10 @@
+import { getAuthenticatedEmail } from "@/lib/auth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 
 // Helper to get authenticated user
 async function getAuthenticatedUser(req: NextRequest) {
-  const userEmail = req.headers.get("x-user-email");
+  const userEmail = await getAuthenticatedEmail(req);
   if (!userEmail) return null;
 
   return await prisma.user.findUnique({

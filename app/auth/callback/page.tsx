@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Account, Client } from 'appwrite';
+import { getCurrentUser } from '@/lib/neon/auth';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -11,22 +11,10 @@ export default function AuthCallbackPage() {
   useEffect(() => {
     const handleOAuthCallback = async () => {
       try {
-        // Initialize Appwrite client
-        const client = new Client();
-        client
-          .setEndpoint(process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://cloud.appwrite.io/v1')
-          .setProject(process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || '');
-
-        const account = new Account(client);
-
-        // Check if user is logged in after OAuth
-        const user = await account.get();
+        const user = await getCurrentUser();
+        if (!user) throw new Error("No active session");
 
         if (user) {
-          // Cache the user data for instant loading
-          localStorage.setItem('tod_auth_user', JSON.stringify(user));
-          localStorage.setItem('tod_auth_expiry', String(Date.now() + 5 * 60 * 1000));
-
           // Check if user has admin/editor/author role
           try {
             const roleRes = await fetch(`/api/auth/check-role?email=${encodeURIComponent(user.email)}`);
@@ -47,7 +35,7 @@ export default function AuthCallbackPage() {
           localStorage.removeItem('authRedirect');
 
           // Use Next.js router for client-side navigation
-          router.push(redirect);
+          router.push(redirect.startsWith("/") && !redirect.startsWith("//") && !redirect.includes("\\") ? redirect : "/app");
         }
       } catch (err: any) {
         console.error('OAuth callback error:', err);

@@ -47,7 +47,7 @@ test("subscriptions screen wires support type, authenticated requests, and page 
   assert.match(source, /Support type/);
   assert.match(source, /Recurring subscriptions/);
   assert.match(source, /One-time payments/);
-  assert.match(source, /createAuthenticatedHeaders\(\)/);
+  assert.match(source, /credentials: "same-origin"/);
   assert.match(source, /supportType=\$\{supportType\}/);
   assert.match(source, /setPage\(1\)/);
   assert.match(source, /supportType === "one-time"/);

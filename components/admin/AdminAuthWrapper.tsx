@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import Icon from "./Icon";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 
 export function ExitIntentPopup() {
   const { user, loading: authLoading } = useAuth();

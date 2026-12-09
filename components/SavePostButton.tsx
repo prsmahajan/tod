@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import { Bookmark, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -33,7 +33,7 @@ export function SavePostButton({ postId, className = "", showText = false }: Sav
     try {
       const res = await fetch(`/api/saved-posts/check?postId=${postId}`, {
         headers: {
-          "x-user-email": user?.email || "",
+
         },
       });
       const data = await res.json();
@@ -56,7 +56,7 @@ export function SavePostButton({ postId, className = "", showText = false }: Sav
     try {
       const headers = {
         "Content-Type": "application/json",
-        "x-user-email": user.email,
+
       };
 
       if (saved) {

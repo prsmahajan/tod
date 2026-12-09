@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import Link from "next/link";
 import { Bookmark, Calendar, Loader2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -54,7 +54,7 @@ export default function SavedPostsPage() {
     try {
       const res = await fetch("/api/saved-posts", {
         headers: {
-          "x-user-email": user?.email || "",
+
         },
       });
       if (res.ok) {
@@ -76,7 +76,7 @@ export default function SavedPostsPage() {
       const res = await fetch(`/api/saved-posts?postId=${postId}`, {
         method: "DELETE",
         headers: {
-          "x-user-email": user?.email || "",
+
         },
       });
 

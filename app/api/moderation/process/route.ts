@@ -1,3 +1,4 @@
+import { getAuthenticatedEmail } from "@/lib/auth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { analyzeImage, getModerationDecision } from "@/lib/services/vision";
@@ -9,7 +10,7 @@ export async function POST(req: NextRequest) {
   try {
     // Verify cron secret or admin authentication
     const apiKey = req.headers.get("x-api-key");
-    const userEmail = req.headers.get("x-user-email");
+    const userEmail = await getAuthenticatedEmail(req);
 
     let isAuthorized = apiKey === process.env.CRON_SECRET;
 

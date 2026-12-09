@@ -1,45 +1,33 @@
-import { NextRequest } from "next/server";
-import { prisma } from "@/lib/db";
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/db';
+import { getVerifiedSession } from '@/lib/neon/auth-server';
 
-/**
- * Get authenticated user from request
- * Supports Appwrite authentication via x-user-email header
- */
-export async function getAuthenticatedUser(req: NextRequest | Request) {
-  // Check x-user-email header (set by client when using Appwrite)
-  const userEmail = req.headers.get("x-user-email");
-  if (userEmail) {
-    const user = await prisma.user.findUnique({
-      where: { email: userEmail.toLowerCase() },
-    });
-    return user;
-  }
-
-  return null;
+export async function getAuthenticatedEmail(request: Request): Promise<string | null> {
+  const session = await getVerifiedSession(request);
+  return session?.user.emailVerified ? session.user.email.toLowerCase() : null;
 }
 
-/**
- * Check if user is authenticated and has required role
- */
-export async function requireAuth(
-  req: NextRequest | Request,
-  requiredRoles?: string[]
-): Promise<{ user: any; error?: never } | { user?: never; error: NextResponse }> {
-  const { NextResponse } = await import("next/server");
-  
-  const user = await getAuthenticatedUser(req);
-  
-  if (!user) {
-    return {
-      error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) as any,
-    };
-  }
+export async function getAuthenticatedUser(request: Request) {
+  const session = await getVerifiedSession(request);
+  if (!session?.user.emailVerified) return null;
+  const email = session.user.email.toLowerCase();
+  return prisma.user.upsert({
+    where: { email },
+    create: {
+      email,
+      name: session.user.name,
+      passwordHash: '',
+      emailVerified: new Date(),
+    },
+    update: {},
+  });
+}
 
+export async function requireAuth(request: Request, requiredRoles?: string[]) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }), user: undefined };
   if (requiredRoles && !requiredRoles.includes(user.role)) {
-    return {
-      error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) as any,
-    };
+    return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }), user: undefined };
   }
-
-  return { user };
+  return { user, error: undefined };
 }

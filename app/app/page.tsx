@@ -2,10 +2,10 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/lib/appwrite/auth';
-import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/appwrite/config';
-import { Query } from 'appwrite';
-import type { Transaction, Subscription, UserPhoto } from '@/lib/appwrite/types';
+import { useAuth } from '@/lib/neon/auth';
+import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/neon/client';
+import { Query } from '@/lib/neon/client';
+import type { Transaction, Subscription, UserPhoto } from '@/lib/neon/types';
 import PersonalImpact from '@/components/PersonalImpact';
 
 interface Stats {
@@ -101,7 +101,6 @@ export default function DashboardOverview() {
         setRecentTransactions(transactions);
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
-        // If Appwrite collections don't exist yet, show empty state
       } finally {
         setLoading(false);
       }

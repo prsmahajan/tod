@@ -1,56 +1,29 @@
-import { NextRequest, NextResponse } from "next/server";
-import { syncAllSubscriptions } from "@/lib/subscription-sync";
+import { NextResponse } from 'next/server';
+import { AdminAuthError, requireAdminRequest } from '@/lib/admin/admin-api-auth';
+import { syncAllSubscriptions } from '@/lib/subscription-sync';
 
-/**
- * Sync all subscriptions from Appwrite to PostgreSQL
- * Run this once to migrate existing data
- *
- * POST /api/admin/sync-subscriptions
- */
-export async function POST(req: NextRequest) {
+export async function POST(request: Request) {
   try {
-    // TODO: Add proper admin authentication check here
-    // For now, relying on manual execution
-
-    console.log('Starting subscription sync from Appwrite to PostgreSQL...');
-
+    await requireAdminRequest(request);
     const results = await syncAllSubscriptions();
-
-    return NextResponse.json({
-      success: true,
-      message: 'Subscription sync completed',
-      results: {
-        synced: results.synced,
-        failed: results.failed,
-        errors: results.errors,
-      },
-    });
-  } catch (error: any) {
-    console.error('Sync error:', error);
-    return NextResponse.json(
-      { error: error.message || 'Failed to sync subscriptions' },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: true, results });
+  } catch (error) {
+    if (error instanceof AdminAuthError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('Subscription sync failed', error);
+    return NextResponse.json({ error: 'Failed to sync subscriptions' }, { status: 500 });
   }
 }
 
-/**
- * Get sync status and statistics
- *
- * GET /api/admin/sync-subscriptions
- */
-export async function GET(req: NextRequest) {
+export async function GET(request: Request) {
   try {
-    // TODO: Add proper authentication
-
-    return NextResponse.json({
-      message: 'Sync endpoint ready',
-      instructions: 'Send POST request to sync all subscriptions from Appwrite to PostgreSQL',
-    });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message },
-      { status: 500 }
-    );
+    await requireAdminRequest(request);
+    return NextResponse.json({ message: 'Send a POST request to sync Neon support records into user profiles' });
+  } catch (error) {
+    if (error instanceof AdminAuthError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    return NextResponse.json({ error: 'Could not check sync access' }, { status: 500 });
   }
 }

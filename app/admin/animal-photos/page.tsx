@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import { toast } from "sonner";
 import { Plus, Trash2, Eye, EyeOff, Upload, X } from "lucide-react";
 import Image from "next/image";
@@ -107,7 +107,7 @@ export default function AnimalPhotosPage() {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
-        "x-user-email": user.email,
+
       },
       body: JSON.stringify({ isActive: !currentStatus }),
     });
@@ -132,7 +132,7 @@ export default function AnimalPhotosPage() {
     try {
       const res = await fetch(`/api/animal-photos/${deleteModal.photoId}`, {
         method: "DELETE",
-        headers: { "x-user-email": user.email },
+
       });
 
       if (res.ok) {
@@ -156,7 +156,7 @@ export default function AnimalPhotosPage() {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
-        "x-user-email": user.email,
+
       },
       body: JSON.stringify({ order: newOrder }),
     });

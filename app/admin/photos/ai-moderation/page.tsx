@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { useAuth } from "@/lib/appwrite/auth";
+import { useAuth } from "@/lib/neon/auth";
 import { MODERATION_STATUS, REJECTION_REASONS } from "@/lib/moderation/constants";
 
 interface AILabels {
@@ -61,7 +61,7 @@ export default function AIPhotosPage() {
   // Auth headers for API calls
   const getAuthHeaders = useCallback(() => ({
     "Content-Type": "application/json",
-    "x-user-email": user?.email || "",
+
   }), [user?.email]);
 
   const fetchQueue = useCallback(async () => {
@@ -70,7 +70,7 @@ export default function AIPhotosPage() {
     setLoading(true);
     try {
       const res = await fetch(`/api/moderation/queue?status=${filter}&page=${page}&limit=20`, {
-        headers: { "x-user-email": user.email },
+
       });
       const data = await res.json();
 

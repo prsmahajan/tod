@@ -59,16 +59,16 @@ export default function ResetConfirmPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/reset/confirm", {
+      const res = await fetch("/api/session/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({ token, newPassword: password }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || "Failed to reset password");
+        setError(data.message || "Failed to reset password");
         setLoading(false);
         return;
       }

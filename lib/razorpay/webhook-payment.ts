@@ -35,7 +35,7 @@ export function isInrWebhookEntity(entity: RazorpayWebhookEntity): boolean {
   }
 
   // Legacy one-time Razorpay orders were server-created as INR and did not
-  // persist a currency field on the Appwrite transaction document.
+  // persist a currency field on the legacy transaction record.
   return true;
 }
 
@@ -57,8 +57,8 @@ interface CreateTransactionOnceOptions {
 
 function isDocumentConflict(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
-  const appwriteError = error as { code?: unknown; type?: unknown };
-  return appwriteError.code === 409 || appwriteError.type === 'document_already_exists';
+  const recordError = error as { code?: unknown; type?: unknown };
+  return recordError.code === 409 || recordError.type === 'document_already_exists';
 }
 
 export async function createTransactionOnce({
@@ -294,7 +294,7 @@ function assertTransactionSupport(store: TransactionalSubscriptionStore): void {
     'deleteTransaction',
   ];
   if (requiredMethods.some((method) => typeof candidate[method] !== 'function')) {
-    throw new Error('Appwrite document transactions are required for subscription webhooks');
+    throw new Error('Conditional record writes are required for subscription webhooks');
   }
 }
 
@@ -348,7 +348,7 @@ export async function reconcileSubscriptionTransaction<T extends Record<string, 
     const providerSubscriptionId = authoritative.id as string;
     const transaction = await store.createTransaction();
     if (!transaction || typeof transaction.$id !== 'string' || transaction.$id.length === 0) {
-      throw new Error('Appwrite document transaction did not return an ID');
+      throw new Error('Subscription record transaction did not return an ID');
     }
     const transactionId = transaction.$id;
 
@@ -410,7 +410,7 @@ export async function reconcileSubscriptionTransaction<T extends Record<string, 
         || typeof committedDocument.$id !== 'string'
         || committedDocument.$id !== documentId
       ) {
-        throw new Error('Committed Appwrite subscription document could not be loaded');
+        throw new Error('Committed subscription record could not be loaded');
       }
       await onReconciledDocument?.(committedDocument);
       return {
