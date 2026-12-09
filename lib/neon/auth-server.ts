@@ -9,6 +9,7 @@ import { magicLink } from 'better-auth/plugins';
 function createAuth() {
   const googleId = process.env.GOOGLE_CLIENT_ID;
   const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const googleRedirectURI = process.env.GOOGLE_OAUTH_REDIRECT_URI;
   return betterAuth({
     basePath: '/api/session',
     baseURL: process.env.BETTER_AUTH_URL || process.env.APP_URL,
@@ -34,7 +35,13 @@ function createAuth() {
     emailVerification: {
       sendVerificationEmail: ({ user, url }) => sendVerificationEmail(user.email, url).then(() => undefined),
     },
-    socialProviders: googleId && googleSecret ? { google: { clientId: googleId, clientSecret: googleSecret } } : {},
+    socialProviders: googleId && googleSecret ? {
+      google: {
+        clientId: googleId,
+        clientSecret: googleSecret,
+        redirectURI: googleRedirectURI,
+      },
+    } : {},
     plugins: [magicLink({
       disableSignUp: true,
       sendMagicLink: ({ email, url }) => sendMagicLinkEmail(email, url).then(() => undefined),

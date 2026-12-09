@@ -138,6 +138,7 @@ Set these variables in the Production environment before redeploying the Neon mi
 | `APP_URL` or `BETTER_AUTH_URL` | The public app origin |
 | `NEXTAUTH_SECRET` or `BETTER_AUTH_SECRET` | A server-only session secret of at least 32 characters |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Google sign-in credentials, with `/api/session/callback/google` registered on the app origin |
+| `GOOGLE_OAUTH_REDIRECT_URI` | Optional exact redirect registered with Google when it differs from the auth origin. Production uses `https://theopendraft.com/api/session/callback/google`, which redirects to the canonical `www` host. |
 
 The private storage bucket is `tod-uploads`. Set `NEON_STORAGE_BUCKET` only if using a different name. Use the existing Resend, sender, and Razorpay settings. Existing users must sign in again when sessions move to Neon, and imported credentials can keep their existing passwords.
 
