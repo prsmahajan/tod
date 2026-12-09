@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -131,7 +132,7 @@ export default function PostsPage() {
             className="flex items-center gap-2 px-4 py-2.5 bg-[#2a2a2a] border border-[#3a3a3a] text-white rounded-lg hover:bg-[#3a3a3a] disabled:opacity-50 text-sm font-medium transition-colors"
           >
             <Clock size={16} />
-            {publishing ? "Publishing..." : "Publish Scheduled"}
+            {publishing ? <Spinner label="Publishing" /> : "Publish Scheduled"}
           </button>
           <Link
             href="/admin/posts/new"
@@ -179,8 +180,7 @@ export default function PostsPage() {
       <div className="bg-[#1e1e1e] border border-[#2a2a2a] rounded-xl overflow-hidden">
         {loading ? (
           <div className="p-12 text-center">
-            <div className="w-8 h-8 border-2 border-[#3a3a3a] border-t-white rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-[#666]">Loading posts...</p>
+            <p className="text-[#666]"><Spinner label="Loading posts" className="size-8" /></p>
           </div>
         ) : filteredPosts.length === 0 ? (
           <div className="p-12 text-center">

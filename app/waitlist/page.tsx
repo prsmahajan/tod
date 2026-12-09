@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect, Suspense } from "react";
 import AnimatedSection from "@/components/AnimatedSection";
 import Footer from "@/components/Footer";
@@ -228,7 +229,7 @@ function WaitlistPageContent() {
                     className="w-full px-6 py-3 bg-[var(--color-text-primary)] text-[var(--color-bg)] rounded-lg font-medium hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
                     disabled={loading}
                   >
-                    {loading ? "Joining Waitlist..." : "Join Waitlist"}
+                    {loading ? <Spinner label="Joining Waitlist" /> : "Join Waitlist"}
                   </button>
                 </form>
               </div>
@@ -273,8 +274,7 @@ export default function WaitlistPage() {
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--color-accent)] mx-auto mb-4"></div>
-          <p className="text-[var(--color-text-secondary)]">Loading...</p>
+          <p className="text-[var(--color-text-secondary)]"><Spinner label="Loading" className="size-8" /></p>
         </div>
       </div>
     }>

@@ -1,7 +1,9 @@
 import Razorpay from 'razorpay';
 import { NextRequest, NextResponse } from 'next/server';
 import { databases, DATABASE_ID, COLLECTIONS, Query } from '@/lib/neon/server';
-import { createRecord, findRecordForUpdate, getRecord, listRecords, updateRecord } from '@/lib/neon/records';
+import { createRecord, findRecordForUpdate, getRecord, listRecords, RecordStoreError, updateRecord } from '@/lib/neon/records';
+import { addProcessedRefund, readProcessedRefund } from '@/lib/donations/refunds';
+import { hasDonationSource } from '@/lib/razorpay/donation-source';
 import { syncSubscriptionToPostgres } from '@/lib/subscription-sync';
 import { getPlanDetails, PlanType, BillingCycle } from '@/lib/razorpay/plans';
 import { verifyWebhookSignature } from '@/lib/razorpay/verify-signature';
@@ -43,6 +45,8 @@ export async function POST(req: NextRequest) {
       await handlePaymentCaptured(payload.payment.entity);
     } else if (eventType === 'payment.failed') {
       await handlePaymentFailed(payload.payment.entity);
+    } else if (eventType === 'refund.processed') {
+      await handleProcessedRefund(payload?.refund?.entity);
     } else if (eventType === 'subscription.charged') {
       await handleSubscriptionCharged(payload.subscription.entity, payload.payment?.entity);
     } else if (subscriptionStatusFromEvent(eventType)) {
@@ -68,6 +72,41 @@ async function findTransaction(paymentId: string): Promise<StoredDocument | null
     [Query.equal('razorpayPaymentId', paymentId), Query.limit(1)],
   );
   return (response.documents[0] as StoredDocument | undefined) ?? null;
+}
+
+async function handleProcessedRefund(entity: unknown) {
+  const refund = readProcessedRefund(entity);
+  if (!refund) return;
+  const payment = await findTransaction(refund.payment_id);
+  if (!payment || payment.status !== 'success') {
+    // Wait for the payment webhook if the provider refunded an order or invoice before it arrived.
+    const remote = await createRazorpayClient().payments.fetch(refund.payment_id);
+    if (remote.invoice_id) {
+      const invoice = await createRazorpayClient().invoices.fetch(remote.invoice_id);
+      const candidate = 'subscription_id' in invoice ? invoice.subscription_id : undefined;
+      if (typeof candidate !== 'string' || !await isDonationSubscription(candidate)) return;
+    } else if (!await isDonationOrder(remote.order_id)) {
+      return;
+    }
+    throw new Error('Payment record has not been reconciled yet');
+  }
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const record = await findRecordForUpdate(COLLECTIONS.TRANSACTIONS, payment.$id);
+    if (!record) throw new Error('Payment record disappeared during refund reconciliation');
+    const update = addProcessedRefund({
+      amount: record.document.amount,
+      refundAmounts: record.document.refundAmounts,
+    }, refund);
+    if (!update) return;
+    try {
+      await updateRecord(COLLECTIONS.TRANSACTIONS, payment.$id, update, record.version);
+      return;
+    } catch (error) {
+      if (!(error instanceof RecordStoreError && error.code === 409)) throw error;
+    }
+  }
+  throw new Error('Payment changed during refund reconciliation');
 }
 
 async function persistTransaction(
@@ -135,6 +174,7 @@ async function handlePaymentCaptured(payment: any) {
     console.log('Recurring transaction already reconciled:', payment.id);
     return;
   }
+  if (!existing && !await isDonationOrder(payment.order_id)) return;
 
   await persistTransaction(payment, 'success');
 }
@@ -142,11 +182,12 @@ async function handlePaymentCaptured(payment: any) {
 async function handlePaymentFailed(payment: any) {
   if (!isInrWebhookEntity(payment)) return;
 
-  if (classifyCapturedPayment(payment) === 'defer') {
+  if (classifyCapturedPayment(payment) !== 'one-time') {
     console.log('Deferring invoice-linked payment failure:', payment.id);
     return;
   }
 
+  if (!await findTransaction(payment.id) && !await isDonationOrder(payment.order_id)) return;
   await persistTransaction(payment, 'failed');
 }
 
@@ -162,6 +203,28 @@ function createRazorpayClient() {
 async function fetchAuthoritativeSubscription(subscriptionId: string) {
   const subscription = await createRazorpayClient().subscriptions.fetch(subscriptionId);
   return subscription as unknown as Record<string, unknown>;
+}
+
+async function isDonationOrder(reference: unknown) {
+  if (typeof reference !== 'string' || !/^order_[A-Za-z0-9]{3,60}$/.test(reference)) return false;
+  const order = await createRazorpayClient().orders.fetch(reference);
+  if (hasDonationSource(order)) return true;
+  const { total } = await listRecords(COLLECTIONS.TRANSACTIONS, [
+    Query.equal('razorpayOrderId', reference), Query.limit(1),
+  ]);
+  return total > 0;
+}
+
+async function recordedSubscription(reference: string) {
+  const { total } = await listRecords(COLLECTIONS.SUBSCRIPTIONS, [
+    Query.equal('razorpaySubscriptionId', reference), Query.limit(1),
+  ]);
+  return total > 0;
+}
+
+async function isDonationSubscription(reference: string) {
+  if (await recordedSubscription(reference)) return true;
+  return hasDonationSource(await fetchAuthoritativeSubscription(reference));
 }
 
 function validPlanType(value: unknown): PlanType {
@@ -280,12 +343,15 @@ function buildSubscriptionDocument(
 }
 
 async function persistAuthoritativeSubscription(webhookEntity: Record<string, unknown>, payment?: any) {
+  if (typeof webhookEntity.id !== 'string') throw new Error('Subscription reference is missing');
+  const legacySubscription = await recordedSubscription(webhookEntity.id);
   const reconciliation = await reconcileSubscriptionWebhook({
     webhookEntity,
     payment,
     syncSubscription: (document) => syncSubscriptionToPostgres(document as any),
     fetchSubscription: fetchAuthoritativeSubscription,
-    shouldPersist: isInrWebhookEntity,
+    shouldPersist: subscription => isInrWebhookEntity(subscription)
+      && (legacySubscription || hasDonationSource(subscription)),
     relevantState: subscriptionReconciliationState,
     buildDocument: (subscription, existing) => buildSubscriptionDocument(
       subscription,
@@ -299,7 +365,7 @@ async function persistAuthoritativeSubscription(webhookEntity: Record<string, un
     `Subscription ${String(reconciliation.subscription.id)} reconciled from Razorpay:`,
     reconciliation.result,
   );
-  return reconciliation.subscription;
+  return reconciliation.result === 'ignored' ? null : reconciliation.subscription;
 }
 
 async function handleSubscriptionLifecycle(subscription: Record<string, unknown>) {
@@ -308,6 +374,6 @@ async function handleSubscriptionLifecycle(subscription: Record<string, unknown>
 
 async function handleSubscriptionCharged(subscription: Record<string, unknown>, payment?: any) {
   const authoritative = await persistAuthoritativeSubscription(subscription, payment);
-  if (!payment || !isInrWebhookEntity(payment) || !isInrWebhookEntity(authoritative)) return;
+  if (!authoritative || !payment || !isInrWebhookEntity(payment)) return;
   await persistTransaction(payment, 'success', authoritative.id as string);
 }

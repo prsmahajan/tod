@@ -1,5 +1,6 @@
 "use client";
 
+import LoadingSpinner from '@/components/LoadingSpinner';
 import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 import { trackPublicEvent } from "@/lib/analytics/events";
@@ -178,20 +179,7 @@ export default function LatestFeedingRecords() {
         {statusMessage}
       </p>
 
-      {status === "loading" && (
-        <div aria-hidden="true" className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
-          {[1, 2, 3].map((item) => (
-            <div key={item} className="overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-card-bg)]">
-              <div className="aspect-[4/3] animate-pulse bg-[var(--color-border)] motion-reduce:animate-none" />
-              <div className="space-y-3 p-6">
-                <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--color-border)] motion-reduce:animate-none" />
-                <div className="h-4 w-full animate-pulse rounded bg-[var(--color-border)] motion-reduce:animate-none" />
-                <div className="h-4 w-1/2 animate-pulse rounded bg-[var(--color-border)] motion-reduce:animate-none" />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {status === "loading" && <LoadingSpinner label="Loading feeding records" />}
 
       {status === "ready" && records.length === 0 && (
         <div className="mt-10">

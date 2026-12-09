@@ -43,8 +43,18 @@ export async function listRecords(collection: Collection, queries: readonly Reco
 
   const paymentTotals = collection === 'transactions' ? Prisma.sql`
     , count(*) FILTER (WHERE payload->>'status' = 'success')::int AS "successfulCount"
-    , coalesce(sum(CASE WHEN payload->>'status' = 'success' AND jsonb_typeof(payload->'amount') = 'number'
-          THEN (payload->>'amount')::numeric ELSE 0 END), 0)::float8 AS "successfulAmount"
+    , (
+      SELECT coalesce(jsonb_object_agg(currency, net_amount), '{}'::jsonb)
+      FROM (
+        SELECT coalesce(payload->>'currency', 'INR') AS currency,
+          sum(greatest(0, (payload->>'amount')::numeric - CASE
+            WHEN jsonb_typeof(payload->'refundedAmount') = 'number'
+            THEN (payload->>'refundedAmount')::numeric ELSE 0 END)) AS net_amount
+        FROM tod_records WHERE ${where}
+          AND payload->>'status' = 'success' AND jsonb_typeof(payload->'amount') = 'number'
+        GROUP BY 1
+      ) AS currency_totals
+    ) AS "successfulAmounts"
   ` : Prisma.empty;
 
   const [rows, totals] = await prisma.$transaction([
@@ -52,11 +62,15 @@ export async function listRecords(collection: Collection, queries: readonly Reco
       SELECT * FROM tod_records WHERE ${where} ${pageFilter}
       ORDER BY created_at ${direction}, id ${direction} LIMIT ${limit}
     `,
-    prisma.$queryRaw<{ total: number; successfulCount?: number; successfulAmount?: number }[]>`
+    prisma.$queryRaw<{ total: number; successfulCount?: number; successfulAmounts?: Record<string, number> }[]>`
       SELECT count(*)::int AS total ${paymentTotals} FROM tod_records WHERE ${where}
     `,
   ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
-  return { documents: rows.map(mapRecord), ...totals[0] };
+  return {
+    documents: rows.map(mapRecord),
+    ...totals[0],
+    ...(collection === 'transactions' ? { successfulAmount: totals[0].successfulAmounts?.INR ?? 0 } : {}),
+  };
 }
 
 export async function findRecordForUpdate(collection: Collection, id: string) {
@@ -72,11 +86,11 @@ export async function getRecord(collection: Collection, id: string) {
   return record.document;
 }
 
-export async function createRecord(collection: Collection, id: string, data: Data) {
+export async function createRecord(collection: Collection, id: string, data: Data, createdAt?: Date) {
   try {
     const [record] = await prisma.$queryRaw<RecordRow[]>`
-      INSERT INTO tod_records (collection, id, payload)
-      VALUES (${collection}, ${id}, ${JSON.stringify(data)}::jsonb) RETURNING *
+      INSERT INTO tod_records (collection, id, payload, created_at)
+      VALUES (${collection}, ${id}, ${JSON.stringify(data)}::jsonb, coalesce(${createdAt ?? null}::timestamptz, now())) RETURNING *
     `;
     return mapRecord(record);
   } catch (error) {

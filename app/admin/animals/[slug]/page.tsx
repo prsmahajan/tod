@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -121,7 +122,7 @@ export default function EditAnimalPage() {
   if (loading) {
     return (
       <div className="max-w-4xl">
-        <p className="text-center text-gray-500">Loading animal...</p>
+        <p className="text-center text-gray-500"><Spinner label="Loading animal" className="size-8" /></p>
       </div>
     );
   }
@@ -206,7 +207,7 @@ export default function EditAnimalPage() {
               disabled={uploading}
               className="w-full border rounded-lg p-3"
             />
-            {uploading && <p className="text-sm text-gray-500">Uploading...</p>}
+            {uploading && <p className="text-sm text-gray-500"><Spinner label="Uploading" className="size-8" /></p>}
             {formData.photoUrl && (
               <div className="mt-2">
                 <img src={formData.photoUrl} alt="Preview" className="w-32 h-32 object-cover rounded" />
@@ -292,7 +293,7 @@ export default function EditAnimalPage() {
             disabled={saving}
             className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:bg-gray-400"
           >
-            {saving ? "Saving..." : "Save Changes"}
+            {saving ? <Spinner label="Saving" /> : "Save Changes"}
           </button>
           <Link
             href="/admin/animals"

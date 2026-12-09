@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -90,7 +91,7 @@ export default function AnimalsPage() {
 
       <div className="bg-white rounded-lg shadow overflow-hidden">
         {loading ? (
-          <p className="p-8 text-center text-gray-500">Loading animals...</p>
+          <p className="p-8 text-center text-gray-500"><Spinner label="Loading animals" className="size-8" /></p>
         ) : animals.length === 0 ? (
           <p className="p-8 text-center text-gray-500">No animals found. Add your first animal!</p>
         ) : (

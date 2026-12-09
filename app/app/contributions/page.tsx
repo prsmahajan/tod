@@ -1,5 +1,8 @@
 "use client";
 
+import { contributionStatus, formatContribution, formatContributionTotals } from '@/lib/donations/display';
+import { Spinner } from '@/components/ui/spinner';
+import LoadingSpinner from '@/components/LoadingSpinner';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/neon/auth';
 import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/neon/client';
@@ -11,7 +14,9 @@ export default function ContributionsPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'one-time' | 'subscription'>('all');
-  const [summary, setSummary] = useState({ total: 0, successfulAmount: 0, successfulCount: 0 });
+  const [summary, setSummary] = useState({
+    total: 0, successfulAmounts: {} as Record<string, number>, successfulCount: 0,
+  });
   const [cursor, setCursor] = useState<string | undefined>();
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -36,7 +41,7 @@ export default function ContributionsPage() {
           : response.documents);
         setSummary({
           total: response.total,
-          successfulAmount: response.successfulAmount,
+          successfulAmounts: response.successfulAmounts,
           successfulCount: response.successfulCount,
         });
       } catch {
@@ -51,11 +56,7 @@ export default function ContributionsPage() {
   }, [user?.email, filter, cursor, attempt]);
 
   if (loading && !cursor) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-[var(--color-text-secondary)]">Loading transactions...</p>
-      </div>
-    );
+    return <LoadingSpinner label="Loading contributions" />;
   }
 
   return (
@@ -64,15 +65,15 @@ export default function ContributionsPage() {
         My Contributions
       </h1>
       <p className="mt-2 text-[var(--color-text-secondary)]">
-        Track all your donations and subscription payments.
+        Track your donations and subscription payments. Ko-fi payments appear when the checkout email matches your verified account email.
       </p>
 
       {/* Summary Cards */}
       <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg p-6">
-          <p className="text-xs text-[var(--color-text-secondary)] uppercase tracking-wider">Total Contributed</p>
+          <p className="text-xs text-[var(--color-text-secondary)] uppercase tracking-wider">Total after refunds</p>
           <p className="mt-2 font-heading text-3xl font-bold text-[var(--color-text-primary)]">
-            {error && !cursor ? 'Unavailable' : `₹${summary.successfulAmount.toLocaleString('en-IN')}`}
+            {error && !cursor ? 'Unavailable' : formatContributionTotals(summary.successfulAmounts)}
           </p>
         </div>
         <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg p-6">
@@ -148,9 +149,11 @@ export default function ContributionsPage() {
                 <div>
                   <p className="text-sm font-medium text-[var(--color-text-primary)]">
                     {transaction.type === 'subscription' ? 'Subscription Payment' : 'One-time Donation'}
-                    <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-[var(--color-bg)] text-[var(--color-text-secondary)]">
-                      {transaction.planType}
-                    </span>
+                    {(transaction.provider === 'kofi' || transaction.planType) && (
+                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-[var(--color-bg)] text-[var(--color-text-secondary)]">
+                        {transaction.provider === 'kofi' ? 'Ko-fi' : transaction.planType}
+                      </span>
+                    )}
                   </p>
                   <p className="text-xs text-[var(--color-text-secondary)]">
                     {new Date(transaction.$createdAt).toLocaleDateString('en-IN', {
@@ -161,9 +164,9 @@ export default function ContributionsPage() {
                       minute: '2-digit',
                     })}
                   </p>
-                  {transaction.razorpayPaymentId && (
+                  {(transaction.razorpayPaymentId || transaction.providerPaymentId) && (
                     <p className="text-xs text-[var(--color-text-secondary)] font-mono mt-1">
-                      ID: {transaction.razorpayPaymentId}
+                      Reference {transaction.razorpayPaymentId || transaction.providerPaymentId}
                     </p>
                   )}
                 </div>
@@ -176,17 +179,22 @@ export default function ContributionsPage() {
                     ? 'text-red-500 line-through'
                     : 'text-yellow-600'
                 }`}>
-                  ₹{transaction.amount}
+                  {formatContribution(transaction.amount, transaction.currency)}
                 </p>
                 <p className={`text-xs capitalize ${
-                  transaction.status === 'success'
+                  transaction.refundedAmount ? 'text-[var(--color-text-secondary)]' : transaction.status === 'success'
                     ? 'text-green-600'
                     : transaction.status === 'failed'
                     ? 'text-red-500'
                     : 'text-yellow-600'
                 }`}>
-                  {transaction.status}
+                  {contributionStatus(transaction)}
                 </p>
+                {!!transaction.refundedAmount && (
+                  <p className="text-xs text-[var(--color-text-secondary)]">
+                    {formatContribution(transaction.refundedAmount, transaction.currency)} returned
+                  </p>
+                )}
               </div>
             </div>
           ))
@@ -206,10 +214,11 @@ export default function ContributionsPage() {
         <button
           type="button"
           disabled={loading}
+          aria-busy={loading}
           onClick={() => setCursor(transactions[transactions.length - 1].$id)}
           className="mt-6 min-h-11 rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm"
         >
-          {loading ? 'Loading…' : 'Load older contributions'}
+          {loading ? <Spinner label="Loading older contributions" /> : 'Load older contributions'}
         </button>
       )}
     </div>

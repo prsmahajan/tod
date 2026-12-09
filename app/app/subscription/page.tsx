@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/neon/auth';
 import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/neon/client';
@@ -8,40 +8,98 @@ import { Query } from '@/lib/neon/client';
 import type { Subscription } from '@/lib/neon/types';
 import SubscriptionCancellationContact from '@/components/account/SubscriptionCancellationContact';
 
+import LoadingSpinner from '@/components/LoadingSpinner';
+import { Spinner } from '@/components/ui/spinner';
+
+const closedStatuses = new Set<Subscription['status']>(['cancelled', 'completed', 'expired']);
+
 type PlanType = 'seedling' | 'sprout' | 'tree';
 type BillingCycle = 'weekly' | 'monthly';
 
 export default function SubscriptionPage() {
-  const { user } = useAuth();
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const { user, sendVerificationEmail } = useAuth();
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [selected, setSelected] = useState<string>();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [action, setAction] = useState<'cancel' | 'change'>('cancel');
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [sendingVerification, setSendingVerification] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState('');
+  const subscription = subscriptions.find(item => item.$id === selected)
+    ?? subscriptions.find(item => !closedStatuses.has(item.status))
+    ?? subscriptions[0];
+  const hasOpenSubscription = subscriptions.some(item => !closedStatuses.has(item.status));
+  const canChange = subscriptions.filter(item => !closedStatuses.has(item.status)).length === 1;
+
   useEffect(() => {
-    async function fetchSubscription() {
-      if (!user?.email) return;
-
-      try {
-        const response = await databases.listDocuments(
-          DATABASE_ID,
-          COLLECTIONS.SUBSCRIPTIONS,
-          [
-            Query.equal('userEmail', user.email),
-            Query.orderDesc('$createdAt'),
-            Query.limit(1),
-          ]
-        );
-
-        if (response.documents.length > 0) {
-          setSubscription(response.documents[0] as unknown as Subscription);
-        }
-      } catch (error) {
-        console.error('Error fetching subscription:', error);
-      } finally {
-        setLoading(false);
-      }
+    if (!user?.email) return;
+    if (!user.emailVerification) {
+      setLoading(false);
+      return;
     }
+    let current = true;
+    setLoading(true);
+    setLoadError('');
+    databases.listDocuments(DATABASE_ID, COLLECTIONS.SUBSCRIPTIONS, [
+      Query.orderDesc('$createdAt'), Query.limit(100),
+    ]).then(result => {
+      if (current) setSubscriptions(result.documents);
+    }).catch((error: Error) => {
+      if (current) setLoadError(error.message);
+    }).finally(() => {
+      if (current) setLoading(false);
+    });
+    return () => { current = false; };
+  }, [user?.email, user?.emailVerification, attempt]);
 
-    fetchSubscription();
-  }, [user?.email]);
+  async function requestVerification() {
+    setSendingVerification(true);
+    setVerificationMessage('');
+    try {
+      await sendVerificationEmail('/app/subscription');
+      setVerificationMessage('Verification link sent. Open it to manage your recurring support.');
+    } catch {
+      setVerificationMessage('Could not send the verification link. Please try again.');
+    } finally {
+      setSendingVerification(false);
+    }
+  }
+
+  async function stopSubscription(event: React.FormEvent) {
+    event.preventDefault();
+    if (!subscription || saving) return;
+    const { $id, razorpaySubscriptionId: reference } = subscription;
+    setSaving(true);
+    setActionError('');
+    try {
+      const response = await fetch('/api/donor/subscription', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reference }),
+      });
+      const result = await response.json();
+      if (!response.ok || !closedStatuses.has(result.status)) {
+        throw new Error(result.error || 'Could not confirm cancellation. Please try again.');
+      }
+      setSelected($id);
+      setSubscriptions(records => records.map(item => item.$id === $id ? { ...item, status: result.status } : item));
+      dialog.current?.close();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Could not confirm cancellation. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function showConfirmation(next: 'cancel' | 'change') {
+    setAction(next);
+    setActionError('');
+    dialog.current?.showModal();
+  }
 
   const getStatusColor = (status: Subscription['status']) => {
     switch (status) {
@@ -89,18 +147,10 @@ export default function SubscriptionPage() {
       ? getFallbackAmount(subscription.planType as PlanType, subscription.billingCycle as BillingCycle)
       : 0;
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-[var(--color-text-secondary)]">Loading subscription...</p>
-      </div>
-    );
-  }
+  if (loading) return <LoadingSpinner label="Loading subscriptions" />;
 
   return (
     <>
-
-      
       <div className="max-w-2xl">
         <h1 className="font-heading text-3xl font-bold text-[var(--color-text-primary)]">
           Subscription
@@ -109,8 +159,38 @@ export default function SubscriptionPage() {
           Manage your recurring support subscription.
         </p>
 
-        {subscription ? (
+        {user && !user.emailVerification ? (
+          <div className="mt-6 space-y-3">
+            <p>Verify the email you used at checkout to manage your recurring support.</p>
+            <button type="button" disabled={sendingVerification} aria-busy={sendingVerification}
+              onClick={requestVerification} className="min-h-11 rounded-lg border border-[var(--color-border)] px-4 py-2">
+              {sendingVerification ? <Spinner label="Sending verification link" /> : 'Send verification link'}
+            </button>
+            {verificationMessage && <p role="status">{verificationMessage}</p>}
+          </div>
+        ) : loadError ? (
+          <p role="alert" className="mt-6">
+            {loadError}{' '}
+            <button type="button" className="underline" onClick={() => setAttempt(value => value + 1)}>Try again</button>
+          </p>
+        ) : subscription ? (
           <div className="mt-8">
+            {subscriptions.length > 1 && (
+              <label className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+                Subscription
+                <select
+                  className="min-h-11 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3"
+                  value={subscription.$id}
+                  onChange={event => setSelected(event.target.value)}
+                >
+                  {subscriptions.map(item => (
+                    <option key={item.$id} value={item.$id}>
+                      {item.planType} · {item.billingCycle} · {getStatusLabel(item.status)} · {item.razorpaySubscriptionId}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {/* Subscription Card */}
             <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg p-6">
               <div className="flex items-start justify-between">
@@ -141,14 +221,8 @@ export default function SubscriptionPage() {
                       <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
                         {subscription.status === 'payment_pending' 
                           ? 'Your last payment couldn\'t be processed. Please check if your UPI AutoPay mandate is still active in your GPay/PhonePe app.'
-                          : 'Your subscription has been paused due to payment failures. This usually happens when the UPI mandate is revoked. Please resubscribe to continue supporting.'}
+                          : 'Your subscription has been paused due to payment failures. This usually happens when the UPI mandate is revoked. Resolve or end this mandate before choosing a new plan.'}
                       </p>
-                      <Link
-                        href="/support"
-                        className="mt-3 inline-block px-4 py-2 bg-orange-600 text-white rounded-lg text-sm font-medium hover:bg-orange-700 transition-colors"
-                      >
-                        Resubscribe
-                      </Link>
                     </div>
                   </div>
                 </div>
@@ -169,7 +243,7 @@ export default function SubscriptionPage() {
                 </div>
               </div>
 
-              {subscription.currentPeriodEnd && (
+              {subscription.currentPeriodEnd && !closedStatuses.has(subscription.status) && (
                 <div className="mt-4 pt-4 border-t border-[var(--color-border)]">
                   <p className="text-sm text-[var(--color-text-secondary)]">
                     {subscription.status === 'active' ? 'Next billing date:' : 'Current period ends:'}{' '}
@@ -184,46 +258,26 @@ export default function SubscriptionPage() {
                 </div>
               )}
 
-              {/* Actions */}
-              {subscription.status === 'active' && (
-                <div className="mt-6 space-y-4 border-t border-[var(--color-border)] pt-4">
-                  <p className="text-sm text-[var(--color-text-secondary)]">
-                    To change plans, request cancellation of this subscription first. Start a new plan after cancellation is confirmed.
-                  </p>
-                  <SubscriptionCancellationContact subscriptionId={subscription.razorpaySubscriptionId} />
-                </div>
-              )}
-
-              {subscription.status === 'cancelled' && (
-                <div className="mt-6 pt-4 border-t border-[var(--color-border)]">
-                  <p className="text-sm text-[var(--color-text-secondary)]">
-                    Your subscription has been cancelled. You can resubscribe anytime.
-                  </p>
-                  <Link
-                    href="/support"
-                    className="mt-4 inline-block px-4 py-2 bg-[var(--color-text-primary)] text-[var(--color-bg)] rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
-                  >
-                    Resubscribe
-                  </Link>
-                </div>
-              )}
-
-              {(subscription.status === 'halted' || subscription.status === 'expired') && (
-                <div className="mt-6 pt-4 border-t border-[var(--color-border)]">
-                  <div className="p-3 bg-red-500/10 rounded-lg">
-                    <p className="text-sm text-red-500">
-                      {subscription.status === 'halted'
-                        ? 'Your subscription has been paused due to payment issues. Please update your payment method.'
-                        : 'Your subscription has expired. Please resubscribe to continue supporting.'}
-                    </p>
+              {!closedStatuses.has(subscription.status) ? (
+                <div className="mt-6 flex flex-wrap gap-3 border-t border-[var(--color-border)] pt-4">
+                  {canChange && (
+                    <button type="button" className="rounded-lg border border-[var(--color-border)] px-4 py-2"
+                      onClick={() => showConfirmation('change')}>
+                      Change plan
+                    </button>
+                  )}
+                  <button type="button" className="rounded-lg border border-[var(--color-border)] px-4 py-2"
+                    onClick={() => showConfirmation('cancel')}>
+                    Cancel recurring support
+                  </button>
+                  <div className="w-full">
+                    <SubscriptionCancellationContact subscriptionId={subscription.razorpaySubscriptionId} />
                   </div>
-                  <Link
-                    href="/support"
-                    className="mt-4 inline-block px-4 py-2 bg-[var(--color-text-primary)] text-[var(--color-bg)] rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
-                  >
-                    Resubscribe
-                  </Link>
                 </div>
+              ) : !hasOpenSubscription && (
+                <Link href="/support#recurring" className="mt-6 inline-block rounded-lg border border-[var(--color-border)] px-4 py-2">
+                  Choose a new plan
+                </Link>
               )}
             </div>
 
@@ -259,14 +313,14 @@ export default function SubscriptionPage() {
             </div>
 
             <Link
-              href="/support"
+              href="/support#recurring"
               className="mt-6 inline-block px-6 py-3 bg-[var(--color-text-primary)] text-[var(--color-bg)] rounded-lg font-medium hover:opacity-90 transition-opacity"
             >
               Start Subscription
             </Link>
 
             <p className="mt-4 text-xs text-[var(--color-text-secondary)]">
-              GPay / UPI Autopay supported. Cancellation requests are verified by email.
+              GPay / UPI Autopay supported.
             </p>
           </div>
         )}
@@ -295,7 +349,7 @@ export default function SubscriptionPage() {
               </svg>
             </summary>
             <div className="px-4 pb-4 text-sm text-[var(--color-text-secondary)]">
-              Email account@theopendraft.com from the address used at Razorpay checkout and include the subscription ID shown on this page. The request is processed after ownership is verified.
+              Sign in with the verified email you used at Razorpay checkout. Then select Cancel recurring support.
             </div>
           </details>
 
@@ -313,6 +367,33 @@ export default function SubscriptionPage() {
         </div>
       </div>
 
+      <dialog
+        ref={dialog}
+        aria-labelledby="stop-subscription-title"
+        onCancel={event => { if (saving) event.preventDefault(); }}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-[var(--color-border)] bg-[var(--color-card-bg)] p-6 text-[var(--color-text-primary)] backdrop:bg-black/50"
+      >
+        <form onSubmit={stopSubscription}>
+          <h2 id="stop-subscription-title" className="font-heading text-xl font-bold">
+            {action === 'change' ? 'Change your recurring plan' : 'Cancel recurring support?'}
+          </h2>
+          <p className="mt-3 text-sm text-[var(--color-text-secondary)]">
+            {action === 'change'
+              ? 'End the current mandate today. Once Razorpay confirms it is closed, you can choose a new plan and authorize it separately.'
+              : 'This ends future automatic charges today. Payments already made stay in your contribution history.'}
+          </p>
+          {actionError && <p role="alert" className="mt-3 text-sm text-red-500">{actionError}</p>}
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <button type="button" autoFocus disabled={saving} className="min-h-11 px-3" onClick={() => dialog.current?.close()}>
+              Keep subscription
+            </button>
+            <button type="submit" disabled={saving} aria-busy={saving}
+              className="grid min-h-11 min-w-36 place-items-center rounded-lg bg-[var(--color-text-primary)] px-4 py-2 text-[var(--color-bg)]">
+              {saving ? <Spinner label="Confirming cancellation" /> : action === 'change' ? 'End current plan' : 'Confirm cancellation'}
+            </button>
+          </div>
+        </form>
+      </dialog>
     </>
   );
 }

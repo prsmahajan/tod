@@ -14,7 +14,7 @@ type RecordQuery =
   | { kind: 'cursor'; id: string }
   | { kind: 'limit'; size: number };
 
-const filterFields = new Set(['userId', 'userEmail', 'status', 'type', 'featured', 'razorpayPaymentId', 'razorpaySubscriptionId']);
+const filterFields = new Set(['userId', 'userEmail', 'status', 'type', 'featured', 'razorpayPaymentId', 'razorpayOrderId', 'razorpaySubscriptionId']);
 
 export const Query = {
   equal: (field: string, value: FilterValue): RecordQuery => ({ kind: 'equal', field, value }),

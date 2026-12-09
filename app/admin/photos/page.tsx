@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { databases, storage, DATABASE_ID, COLLECTIONS, BUCKETS } from '@/lib/neon/client';
@@ -159,7 +160,7 @@ export default function AdminPhotosPage() {
 
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <p className="text-[var(--color-text-secondary)]">Loading photos...</p>
+          <p className="text-[var(--color-text-secondary)]"><Spinner label="Loading photos" className="size-8" /></p>
         </div>
       ) : photos.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

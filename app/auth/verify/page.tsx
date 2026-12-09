@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -9,7 +10,7 @@ export default function VerifyEmailPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('Verifying your email...');
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
     const verifyEmail = async () => {
@@ -57,15 +58,7 @@ export default function VerifyEmailPage() {
       <AnimatedSection>
         <div className="w-full max-w-md text-center">
           <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg p-8">
-            {status === 'loading' && (
-              <>
-                <div className="w-16 h-16 mx-auto mb-6 border-4 border-[var(--color-border)] border-t-[var(--color-text-primary)] rounded-full animate-spin" />
-                <h1 className="font-heading text-2xl font-bold text-[var(--color-text-primary)] mb-2">
-                  Verifying...
-                </h1>
-                <p className="text-[var(--color-text-secondary)]">{message}</p>
-              </>
-            )}
+            {status === 'loading' && <Spinner label="Verifying your email" className="size-9" />}
 
             {status === 'success' && (
               <>
@@ -78,7 +71,7 @@ export default function VerifyEmailPage() {
                   Email Verified!
                 </h1>
                 <p className="text-[var(--color-text-secondary)] mb-6">{message}</p>
-                <p className="text-sm text-[var(--color-text-secondary)]">Redirecting to login...</p>
+                <Spinner label="Returning to sign-in" />
               </>
             )}
 

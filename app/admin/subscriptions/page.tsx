@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { OneTimePaymentsTable } from "@/components/admin/OneTimePaymentsTable";
@@ -303,7 +304,7 @@ export default function SubscriptionsPage() {
       {/* Support Records Table */}
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="w-8 h-8 border-2 border-[var(--color-text-primary)]/30 border-t-[var(--color-text-primary)] rounded-full animate-spin" />
+          <Spinner label="Loading" className="size-8" />
         </div>
       ) : supportType === "one-time" ? (
         <OneTimePaymentsTable

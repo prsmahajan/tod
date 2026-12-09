@@ -12,16 +12,6 @@ interface PersonalImpactProps {
   amount?: number;
 }
 
-// Plan options for the modal
-const PLAN_OPTIONS = [
-  { id: 'seedling-weekly', name: 'Seedling', cycle: 'weekly', amount: 29, label: '₹29/week' },
-  { id: 'seedling-monthly', name: 'Seedling', cycle: 'monthly', amount: 79, label: '₹79/month' },
-  { id: 'sapling-weekly', name: 'Sapling', cycle: 'weekly', amount: 99, label: '₹99/week' },
-  { id: 'sapling-monthly', name: 'Sapling', cycle: 'monthly', amount: 199, label: '₹199/month' },
-  { id: 'tree-weekly', name: 'Tree', cycle: 'weekly', amount: 499, label: '₹499/week' },
-  { id: 'tree-monthly', name: 'Tree', cycle: 'monthly', amount: 999, label: '₹999/month' },
-];
-
 export default function PersonalImpact({
   totalContributed,
   transactionCount,
@@ -31,10 +21,7 @@ export default function PersonalImpact({
   amount,
 }: PersonalImpactProps) {
   const [animatedMeals, setAnimatedMeals] = useState(0);
-  const [showModal, setShowModal] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
-  
+
   // Calculate estimated meals (₹50 per meal)
   const estimatedMeals = Math.floor(totalContributed / 50);
   
@@ -92,57 +79,6 @@ export default function PersonalImpact({
 
   const { nextMilestone, progress } = getMilestoneProgress();
 
-  // Handle plan selection and checkout
-  const handlePlanSelect = async (plan: typeof PLAN_OPTIONS[0]) => {
-    setSelectedPlan(plan.id);
-    setIsProcessing(true);
-    
-    try {
-      const response = await fetch('/api/razorpay/create-subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          planType: plan.name.toLowerCase(),
-          billingCycle: plan.cycle,
-          amount: plan.amount,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to create subscription');
-      }
-
-      // Open Razorpay checkout
-      const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        subscription_id: data.subscriptionId,
-        name: 'The Open Draft',
-        description: `${plan.name} - ${plan.cycle} subscription`,
-        handler: function () {
-          setShowModal(false);
-          window.location.reload();
-        },
-        prefill: {
-          email: data.customerEmail || '',
-        },
-        theme: {
-          color: '#22c55e',
-        },
-      };
-
-      const razorpay = new (window as any).Razorpay(options);
-      razorpay.open();
-    } catch (error) {
-      console.error('Error:', error);
-      alert('Failed to start subscription. Please try again.');
-    } finally {
-      setIsProcessing(false);
-      setSelectedPlan(null);
-    }
-  };
-
   if (totalContributed === 0) {
     return (
       <div className="bg-gradient-to-br from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-2xl p-6 md:p-8">
@@ -193,7 +129,7 @@ export default function PersonalImpact({
             {animatedMeals}
           </p>
           <p className="text-lg text-[var(--color-text-primary)] font-medium">
-            Meals Provided
+            Estimated meals
           </p>
           <p className="text-sm text-[var(--color-text-secondary)] mt-1">
             Through your ₹{totalContributed.toLocaleString('en-IN')} contribution
@@ -265,12 +201,12 @@ export default function PersonalImpact({
 
         {/* CTA */}
         <div className="mt-6 flex gap-3">
-          <button
-            onClick={() => setShowModal(true)}
+          <Link
+            href="/app/subscription"
             className="flex-1 text-center px-4 py-3 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 transition-colors"
           >
-            Increase Impact
-          </button>
+            Manage recurring support
+          </Link>
           <Link
             href="/impact"
             className="flex-1 text-center px-4 py-3 border border-[var(--color-border)] text-[var(--color-text-primary)] rounded-lg font-medium hover:bg-[var(--color-card-bg)] transition-colors"
@@ -279,88 +215,6 @@ export default function PersonalImpact({
           </Link>
         </div>
       </div>
-
-      {/* Subscription Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div 
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => setShowModal(false)}
-          />
-          
-          {/* Modal */}
-          <div className="relative bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
-            {/* Close button */}
-            <button
-              onClick={() => setShowModal(false)}
-              className="absolute top-4 right-4 p-2 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-
-            {/* Header */}
-            <div className="text-center mb-6">
-              <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-green-500/10 flex items-center justify-center">
-                <svg className="w-7 h-7 text-green-500" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                </svg>
-              </div>
-              <h3 className="font-heading text-xl font-bold text-[var(--color-text-primary)]">
-                Increase Your Impact
-              </h3>
-              <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-                Choose a subscription plan to support more animals
-              </p>
-            </div>
-
-            {/* Plan Options */}
-            <div className="space-y-3">
-              {PLAN_OPTIONS.map((plan) => (
-                <button
-                  key={plan.id}
-                  onClick={() => handlePlanSelect(plan)}
-                  disabled={isProcessing}
-                  className={`w-full flex items-center justify-between p-4 rounded-lg border transition-all ${
-                    selectedPlan === plan.id
-                      ? 'border-green-500 bg-green-500/10'
-                      : 'border-[var(--color-border)] hover:border-[var(--color-text-secondary)]'
-                  } ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
-                >
-                  <div className="text-left">
-                    <p className="font-medium text-[var(--color-text-primary)]">{plan.name}</p>
-                    <p className="text-xs text-[var(--color-text-secondary)]">{plan.cycle}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-[var(--color-text-primary)]">{plan.label}</p>
-                    <p className="text-xs text-[var(--color-text-secondary)]">
-                      ~{Math.floor(plan.amount / 50)} meals/{plan.cycle === 'weekly' ? 'wk' : 'mo'}
-                    </p>
-                  </div>
-                  {selectedPlan === plan.id && isProcessing && (
-                    <div className="ml-3">
-                      <div className="w-5 h-5 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
-                    </div>
-                  )}
-                </button>
-              ))}
-            </div>
-
-            {/* One-time option */}
-            <div className="mt-4 pt-4 border-t border-[var(--color-border)]">
-              <Link
-                href="/support"
-                className="block text-center text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
-                onClick={() => setShowModal(false)}
-              >
-                Or make a one-time donation →
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 }

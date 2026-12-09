@@ -112,6 +112,7 @@ RAZORPAY_LIVE_KEY=               # Server-side live secret key
 NEXT_PUBLIC_RAZORPAY_KEY_ID=     # Public checkout key ID
 RAZORPAY_PLAN_ID=                # Monthly plan ID
 RAZORPAY_WEBHOOK_SECRET=         # Separate webhook signing secret
+KOFI_WEBHOOK_TOKEN=             # Verification token from the Ko-fi Webhooks page
 ```
 
 ---
@@ -141,6 +142,10 @@ Set these variables in the Production environment before redeploying the Neon mi
 | `GOOGLE_OAUTH_REDIRECT_URI` | Optional exact redirect registered with Google when it differs from the auth origin. Production uses `https://theopendraft.com/api/session/callback/google`, which redirects to the canonical `www` host. |
 
 The private storage bucket is `tod-uploads`. Set `NEON_STORAGE_BUCKET` only if using a different name. Use the existing Resend, sender, and Razorpay settings. Existing users must sign in again when sessions move to Neon, and imported credentials can keep their existing passwords.
+
+For donor history, point the Razorpay Live webhook at `https://www.theopendraft.com/api/razorpay/webhook` using the signing secret in `RAZORPAY_WEBHOOK_SECRET`. Select `payment.captured`, `payment.failed`, `refund.processed`, and the subscription events `activated`, `charged`, `pending`, `halted`, `cancelled`, `paused`, `resumed`, and `completed`. The app records only The Open Draft orders and subscriptions or payments associated with its existing records.
+
+Set `KOFI_WEBHOOK_TOKEN` in the deployment environment and point the Ko-fi Webhook URL at `https://www.theopendraft.com/api/kofi/webhook`. Ko-fi payments are visible to donors who verify the same email address they used to pay. These webhooks record new events. Historical transactions require separate reconciliation.
 
 The production build checks for the Neon schema and bucket before deployment. For a database restored from the original app, apply the SQL in the two December 9 Neon migration folders, then import a fresh private export with `node --import tsx scripts/import-neon-migration.ts EXPORT_DIRECTORY` using that database and bucket’s environment variables.
 

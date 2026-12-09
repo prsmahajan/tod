@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { Search, Shield, Users, Edit2, Save, X, Check } from "lucide-react";
@@ -239,7 +240,7 @@ export default function RolesPage() {
 
         {loading ? (
           <div className="p-12 text-center">
-            <div className="w-8 h-8 border-2 border-[#3a3a3a] border-t-purple-500 rounded-full animate-spin mx-auto" />
+            <Spinner label="Loading" className="size-8 mx-auto" />
           </div>
         ) : filteredUsers.length === 0 ? (
           <div className="p-12 text-center text-[#666]">No users found</div>

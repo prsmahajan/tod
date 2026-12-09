@@ -1,5 +1,6 @@
 "use client"
 
+import { Spinner } from '@/components/ui/spinner';
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
@@ -57,7 +58,7 @@ export function NewsletterForm({ className }: { className?: string }) {
             className="h-12 px-8 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={loading}
           >
-            {loading ? "Joining..." : "Join Waitlist"}
+            {loading ? <Spinner label="Joining" /> : "Join Waitlist"}
           </Button>
         </div>
       </form>

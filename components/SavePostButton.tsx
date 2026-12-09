@@ -1,9 +1,10 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/neon/auth";
-import { Bookmark, Loader2 } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 interface SavePostButtonProps {
@@ -101,8 +102,7 @@ export function SavePostButton({ postId, className = "", showText = false }: Sav
         disabled
         className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border bg-gray-100 text-gray-400 ${className}`}
       >
-        <Loader2 size={18} className="animate-spin" />
-        {showText && <span className="text-sm">Loading...</span>}
+        <Spinner label="Loading" className="size-5" />
       </button>
     );
   }
@@ -119,7 +119,7 @@ export function SavePostButton({ postId, className = "", showText = false }: Sav
       title={saved ? "Unsave post" : "Save post"}
     >
       {loading ? (
-        <Loader2 size={18} className="animate-spin" />
+        <Spinner label="Loading" className="size-5" />
       ) : (
         <Bookmark size={18} className={saved ? "fill-current" : ""} />
       )}

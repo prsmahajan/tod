@@ -1,5 +1,6 @@
 "use client";
 
+import LoadingSpinner from '@/components/LoadingSpinner';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/neon/auth';
@@ -72,11 +73,7 @@ export default function MyPhotosPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-[var(--color-text-secondary)]">Loading your photos...</p>
-      </div>
-    );
+    return <LoadingSpinner label="Loading your photos" />;
   }
 
   return (

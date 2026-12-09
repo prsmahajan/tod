@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import React, { useState, useEffect, useRef } from 'react';
 import AnimatedSection from '@/components/AnimatedSection';
 import Footer from '@/components/Footer';
@@ -36,13 +37,13 @@ interface SupportCardProps {
   description: string;
   popular?: boolean;
   onSupport: (amount: number, planType: PlanType) => void;
-  isProcessing: boolean;
+  pendingPlan: DonationPlan | null;
   paymentMode: PaymentMode;
   currencySymbol?: string;
   isInternational?: boolean;
 }
 
-const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description, popular, onSupport, isProcessing, paymentMode, currencySymbol = '₹', isInternational = false }) => {
+const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description, popular, onSupport, pendingPlan, paymentMode, currencySymbol = '₹', isInternational = false }) => {
   const [displayAmount, setDisplayAmount] = React.useState(amount);
   const [isAnimating, setIsAnimating] = React.useState(false);
 
@@ -82,10 +83,11 @@ const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description
           });
           onSupport(selection.amount, planType);
         }}
-        disabled={isProcessing}
+        disabled={pendingPlan !== null}
+        aria-busy={pendingPlan === planType}
         className={`mt-6 w-full px-6 py-3 font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${popular ? 'bg-[var(--color-text-primary)] text-[var(--color-bg)] hover:opacity-90' : 'bg-transparent border border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-text-primary)] hover:text-[var(--color-bg)]'}`}
       >
-        {isProcessing ? 'Processing...' : isInternational ? 'Donate via Ko-fi' : paymentMode === 'subscribe' ? 'Start recurring support' : 'Donate'}
+        {pendingPlan === planType ? <Spinner label="Opening checkout" /> : isInternational ? 'Donate via Ko-fi' : paymentMode === 'subscribe' ? 'Start recurring support' : 'Donate'}
       </button>
     </div>
   );
@@ -95,7 +97,8 @@ const SupportPage: React.FC = () => {
   const { user } = useAuth();
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('one-time');
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [pendingPlan, setPendingPlan] = useState<DonationPlan | null>(null);
+  const isProcessing = pendingPlan !== null;
   const checkoutInProgress = useRef(false);
   const currencySelected = useRef(false);
   const [isIndia, setIsIndia] = useState(true);
@@ -107,6 +110,10 @@ const SupportPage: React.FC = () => {
 
   // Detect user location on mount
   useEffect(() => {
+    if (window.location.hash === '#recurring') {
+      currencySelected.current = true;
+      setPaymentMode('subscribe');
+    }
     async function detectLocation() {
       try {
         const location = await detectUserLocationClient();
@@ -145,16 +152,16 @@ const SupportPage: React.FC = () => {
     tree: baseAmounts.tree,
   };
 
-  function beginCheckout() {
+  function beginCheckout(plan: DonationPlan) {
     if (checkoutInProgress.current) return false;
     checkoutInProgress.current = true;
-    setIsProcessing(true);
+    setPendingPlan(plan);
     return true;
   }
 
   function finishCheckout() {
     checkoutInProgress.current = false;
-    setIsProcessing(false);
+    setPendingPlan(null);
   }
 
   function canOpenRazorpay(selection: CheckoutSelection) {
@@ -168,7 +175,7 @@ const SupportPage: React.FC = () => {
 
   // Handle one-time payment
   const handleOneTimePayment = async (amount: number, planType: DonationPlan) => {
-    if (!beginCheckout()) return;
+    if (!beginCheckout(planType)) return;
     let failureCode: CheckoutFailureCode = 'order_create_failed';
     let analyticsSelection: CheckoutSelection = { amount, planType };
 
@@ -262,7 +269,7 @@ const SupportPage: React.FC = () => {
 
   // Handle subscription payment
   const handleSubscription = async (amount: number, planType: PlanType) => {
-    if (!beginCheckout()) return;
+    if (!beginCheckout(planType)) return;
     let failureCode: CheckoutFailureCode = 'subscription_create_failed';
     let analyticsSelection: CheckoutSelection = { amount, planType };
 
@@ -480,7 +487,7 @@ const SupportPage: React.FC = () => {
               planType="seedling"
               description="A small contribution toward ongoing stray animal feeding."
               onSupport={handleSupport}
-              isProcessing={isProcessing}
+              pendingPlan={pendingPlan}
               paymentMode={isIndia ? paymentMode : 'one-time'}
               currencySymbol={currencySymbol}
               isInternational={!isIndia}
@@ -491,7 +498,7 @@ const SupportPage: React.FC = () => {
               description="A larger contribution toward ongoing stray animal feeding."
               popular
               onSupport={handleSupport}
-              isProcessing={isProcessing}
+              pendingPlan={pendingPlan}
               paymentMode={isIndia ? paymentMode : 'one-time'}
               currencySymbol={currencySymbol}
               isInternational={!isIndia}
@@ -501,7 +508,7 @@ const SupportPage: React.FC = () => {
               planType="tree"
               description="Support toward keeping feeding rounds consistent."
               onSupport={handleSupport}
-              isProcessing={isProcessing}
+              pendingPlan={pendingPlan}
               paymentMode={isIndia ? paymentMode : 'one-time'}
               currencySymbol={currencySymbol}
               isInternational={!isIndia}
@@ -551,9 +558,10 @@ const SupportPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isProcessing}
+                  aria-busy={pendingPlan === 'custom'}
                   className="min-h-11 whitespace-nowrap rounded-lg bg-[var(--color-text-primary)] px-6 py-3 font-medium text-[var(--color-bg)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isProcessing ? 'Processing...' : 'Donate amount'}
+                  {pendingPlan === 'custom' ? <Spinner label="Opening checkout" /> : 'Donate amount'}
                 </button>
               </div>
             </form>

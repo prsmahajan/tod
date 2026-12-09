@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import {
   FileText,
@@ -205,7 +206,7 @@ export default function AuditLogsPage() {
       {/* Logs List */}
       <div className="bg-white rounded-lg shadow">
         {loading ? (
-          <div className="p-8 text-center text-gray-500">Loading audit logs...</div>
+          <div className="p-8 text-center text-gray-500"><Spinner label="Loading audit logs" className="size-8" /></div>
         ) : logs.length === 0 ? (
           <div className="p-8 text-center text-gray-500">No audit logs found</div>
         ) : (

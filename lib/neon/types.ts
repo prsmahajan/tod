@@ -8,12 +8,16 @@ export interface Transaction {
   userEmail: string;
   userName: string;
   amount: number;
+  currency?: string;
+  provider?: 'kofi';
+  providerPaymentId?: string;
+  refundedAmount?: number;
   type: 'one-time' | 'subscription';
   status: 'success' | 'failed' | 'pending';
-  razorpayPaymentId: string;
-  razorpayOrderId: string;
+  razorpayPaymentId?: string;
+  razorpayOrderId?: string;
   razorpaySubscriptionId?: string;
-  planType: 'seedling' | 'sprout' | 'tree' | 'custom';
+  planType?: 'seedling' | 'sprout' | 'tree' | 'custom';
   billingCycle?: 'weekly' | 'monthly';
 }
 

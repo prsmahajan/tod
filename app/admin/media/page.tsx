@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import {
@@ -219,7 +220,7 @@ export default function MediaLibraryPage() {
             }`}
           >
             <Upload size={18} />
-            {uploading ? "Uploading..." : "Upload Files"}
+            {uploading ? <Spinner label="Uploading" /> : "Upload Files"}
           </label>
         </div>
       </div>
@@ -282,7 +283,7 @@ export default function MediaLibraryPage() {
 
       {/* Media Grid/List */}
       {loading ? (
-        <div className="text-center py-12 text-gray-500">Loading media...</div>
+        <div className="text-center py-12 text-gray-500"><Spinner label="Loading media" className="size-8" /></div>
       ) : media.length === 0 ? (
         <div className="bg-white rounded-lg shadow p-12 text-center">
           <ImageIcon className="w-16 h-16 text-gray-300 mx-auto mb-4" />
@@ -572,7 +573,7 @@ export default function MediaLibraryPage() {
                 disabled={deleting}
                 className="flex-1 px-4 py-2.5 bg-red-600 text-white border-2 border-red-600 hover:bg-red-700 disabled:opacity-50 font-medium transition-colors"
               >
-                {deleting ? "Deleting..." : "Delete"}
+                {deleting ? <Spinner label="Deleting" /> : "Delete"}
               </button>
             </div>
           </div>

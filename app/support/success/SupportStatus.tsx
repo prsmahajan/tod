@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import React from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -51,7 +52,7 @@ export function SupportStatusDisplay({ mode, status }: SupportStatusDisplayProps
   if (status.state === "checking") {
     return (
       <div role="status" aria-live="polite">
-        <p className="text-sm font-medium text-[var(--color-text-secondary)]">Checking final confirmation</p>
+        <Spinner className="size-8" label="Checking final confirmation" />
         <h1 className="mt-4 font-heading text-4xl font-extrabold text-[var(--color-text-primary)]">
           Your contribution is being checked.
         </h1>
@@ -144,7 +145,7 @@ export function SupportStatusDisplay({ mode, status }: SupportStatusDisplayProps
   if (status.state === "pending") {
     return (
       <div role="status" aria-live="polite">
-        <p className="text-sm font-medium text-[var(--color-text-secondary)]">Confirmation pending</p>
+        <Spinner className="size-8" label="Confirmation pending" />
         <h1 className="mt-4 font-heading text-4xl font-extrabold text-[var(--color-text-primary)]">
           Razorpay has not finished confirming this contribution.
         </h1>
@@ -202,7 +203,7 @@ export default function SupportStatus({ mode, reference }: SupportStatusProps) {
         if (!response.ok) throw new Error("status unavailable");
         const next = await response.json() as PublicSupportStatus;
         if (cancelled) return;
-        setStatus(next);
+        setStatus(next.state === "unknown" ? { state: "checking" } : next);
         if (next.state === "unknown" || next.state === "pending") {
           if (attempts < MAX_STATUS_CHECKS) timer = setTimeout(checkStatus, STATUS_CHECK_DELAY_MS);
           else {

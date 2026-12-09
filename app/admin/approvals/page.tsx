@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -158,8 +159,7 @@ export default function ApprovalsPage() {
 
       {loading ? (
         <div className="p-12 text-center">
-          <div className="w-8 h-8 border-2 border-[#3a3a3a] border-t-white rounded-full animate-spin mx-auto" />
-          <p className="text-[#666] mt-4">Loading pending posts...</p>
+          <p className="text-[#666] mt-4"><Spinner label="Loading pending posts" className="size-8" /></p>
         </div>
       ) : posts.length === 0 ? (
         <div className="bg-[#1e1e1e] border border-[#2a2a2a] rounded-xl p-12 text-center">

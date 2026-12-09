@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import React, { useState, useRef } from 'react';
 import { useAuth } from '@/lib/neon/auth';
 import { storage, databases, DATABASE_ID, COLLECTIONS, BUCKETS } from '@/lib/neon/client';
@@ -239,7 +240,7 @@ export default function UploadPage() {
           disabled={uploading || files.length === 0}
           className="w-full py-3 bg-[var(--color-text-primary)] text-[var(--color-bg)] rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
-          {uploading ? 'Uploading...' : 'Submit for Review'}
+          {uploading ? <Spinner label="Uploading" /> : 'Submit for Review'}
         </button>
       </form>
 

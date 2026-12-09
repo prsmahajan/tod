@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from '@/components/ui/spinner';
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -65,7 +66,7 @@ export default function ResetRequestPage() {
                 disabled={loading}
                 className="w-full border p-2 rounded bg-black text-white disabled:bg-gray-400"
               >
-                {loading ? "Sending..." : "Send reset link"}
+                {loading ? <Spinner label="Sending" /> : "Send reset link"}
               </button>
             </form>
             <p className="mt-6 text-sm text-gray-600">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/neon/auth';
@@ -314,7 +315,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', redi
               className="w-full py-2.5 bg-[var(--color-text-primary)] text-[var(--color-bg)] rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {isSubmitting
-                ? (mode === 'login' ? 'Signing in...' : 'Creating account...')
+                ? (mode === 'login' ? <Spinner label="Signing in" /> : <Spinner label="Creating account" />)
                 : (mode === 'login' ? 'Sign In' : 'Create Account')}
             </button>
           </form>

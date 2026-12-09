@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Filter, SortAsc } from "lucide-react";
@@ -105,7 +106,7 @@ export default function AnimalsPage() {
 
       {loading ? (
         <div className="text-center py-12">
-          <p className="text-[#212121]">Loading animals...</p>
+          <p className="text-[#212121]"><Spinner label="Loading animals" className="size-8" /></p>
         </div>
       ) : animals.length === 0 ? (
         <div className="text-center py-12">

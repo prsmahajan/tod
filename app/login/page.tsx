@@ -1,5 +1,7 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
+import { PageLoadingSkeleton } from '@/components/LoadingSpinner';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -15,6 +17,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [openingGoogle, setOpeningGoogle] = useState(false);
 
   const redirectTo = searchParams.get('redirect') || '/app';
 
@@ -63,19 +66,18 @@ export default function LoginPage() {
   };
 
   const handleGoogleLogin = async () => {
+    setOpeningGoogle(true);
+    setError('');
     try {
       await loginWithGoogle(redirectTo);
     } catch (err: any) {
       setError(err.message || 'Google sign-in failed');
+      setOpeningGoogle(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)]">
-        <p className="text-[var(--color-text-secondary)]">Loading...</p>
-      </div>
-    );
+  if (loading || user) {
+    return <PageLoadingSkeleton label="Checking your session" />;
   }
 
   return (
@@ -106,9 +108,12 @@ export default function LoginPage() {
             {/* Google Sign In */}
             <button
               onClick={handleGoogleLogin}
+              disabled={openingGoogle || isSubmitting}
+              aria-busy={openingGoogle}
+              aria-label="Continue with Google"
               className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-[var(--color-border)] rounded-lg text-[var(--color-text-primary)] hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
             >
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
+              {openingGoogle ? <Spinner label="Opening Google sign-in" /> : <><svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
                   fill="currentColor"
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -126,7 +131,7 @@ export default function LoginPage() {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                 />
               </svg>
-              Continue with Google
+              Continue with Google</>}
             </button>
 
             <div className="my-6 flex items-center gap-4">
@@ -175,10 +180,11 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || openingGoogle}
+                aria-busy={isSubmitting}
                 className="w-full py-3 bg-[var(--color-text-primary)] text-[var(--color-bg)] rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                {isSubmitting ? 'Signing in...' : 'Sign In'}
+                {isSubmitting ? <Spinner label="Signing in" /> : 'Sign In'}
               </button>
             </form>
 

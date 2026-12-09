@@ -69,9 +69,10 @@ function useSessionActions() {
     async confirmPasswordRecovery(_userId: string, token: string, password: string) {
       checkResult(await authClient.resetPassword({ token, newPassword: password }));
     },
-    async sendVerificationEmail() {
-      if (!user) throw new Error('Sign in before requesting verification');
-      checkResult(await authClient.sendVerificationEmail({ email: user.email, callbackURL: '/app' }));
+    async sendVerificationEmail(callbackURL = '/app') {
+      const currentUser = user ?? await getCurrentUser();
+      if (!currentUser) throw new Error('Sign in before requesting verification');
+      checkResult(await authClient.sendVerificationEmail({ email: currentUser.email, callbackURL }));
     },
   };
 }

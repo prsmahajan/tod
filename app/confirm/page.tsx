@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from '@/components/ui/spinner';
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -33,9 +34,9 @@ export default function ResetConfirmPage() {
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <input name="password" type="password" required placeholder="New password (≥8, 1 uppercase, 1 symbol)" className="w-full border p-2 rounded"/>
         {error && <p className="text-red-600 text-sm">{error}</p>}
-        {ok && <p className="text-green-700 text-sm">Password updated. Redirecting…</p>}
+        {ok && <p className="text-green-700 text-sm">Password updated. <Spinner label="Returning to sign-in" /></p>}
         <button disabled={loading} className="w-full border p-2 rounded bg-black text-white">
-          {loading ? "Updating..." : "Update password"}
+          {loading ? <Spinner label="Updating" /> : "Update password"}
         </button>
       </form>
     </main>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/neon/auth";
 import Image from "next/image";
@@ -90,7 +91,7 @@ export default function SettingsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="w-8 h-8 border-2 border-[#3a3a3a] border-t-white rounded-full animate-spin" />
+        <Spinner label="Loading" className="size-8" />
       </div>
     );
   }
@@ -311,8 +312,7 @@ export default function SettingsPage() {
           >
             {saving ? (
               <>
-                <div className="w-4 h-4 border-2 border-[#1a1a1a]/30 border-t-[#1a1a1a] rounded-full animate-spin" />
-                Saving...
+                <Spinner label="Saving" />
               </>
             ) : (
               <>

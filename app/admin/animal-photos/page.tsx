@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/neon/auth";
 import { toast } from "sonner";
@@ -263,7 +264,7 @@ export default function AnimalPhotosPage() {
                 disabled={uploading || !selectedFile}
                 className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400"
               >
-                {uploading ? "Uploading..." : "Upload Photo"}
+                {uploading ? <Spinner label="Uploading" /> : "Upload Photo"}
               </button>
               <button
                 type="button"
@@ -282,7 +283,7 @@ export default function AnimalPhotosPage() {
 
       <div className="bg-white rounded-lg shadow overflow-hidden">
         {loading ? (
-          <p className="p-8 text-center text-gray-500">Loading...</p>
+          <p className="p-8 text-center text-gray-500"><Spinner label="Loading" className="size-8" /></p>
         ) : photos.length === 0 ? (
           <p className="p-8 text-center text-gray-500">
             No photos yet. Upload your first one!
@@ -394,7 +395,7 @@ export default function AnimalPhotosPage() {
                 disabled={deleting}
                 className="flex-1 px-4 py-2.5 bg-red-600 text-white border-2 border-red-600 hover:bg-red-700 disabled:opacity-50 font-medium transition-colors"
               >
-                {deleting ? "Deleting..." : "Delete"}
+                {deleting ? <Spinner label="Deleting" /> : "Delete"}
               </button>
             </div>
           </div>

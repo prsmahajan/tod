@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import Image from "next/image";
 
@@ -33,7 +34,7 @@ export function AnimalPhotoCarousel() {
   if (loading) {
     return (
       <div className="w-full h-80 flex items-center justify-center bg-gray-100 rounded-lg">
-        <p className="text-gray-500">Loading photos...</p>
+        <p className="text-gray-500"><Spinner label="Loading photos" className="size-8" /></p>
       </div>
     );
   }

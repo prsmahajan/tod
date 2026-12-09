@@ -1,15 +1,30 @@
-import { Loader2Icon } from 'lucide-react'
-
+import React, { type ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
-function Spinner({ className, ...props }: React.ComponentProps<'svg'>) {
+type SpinnerProps = ComponentProps<'svg'> & { label?: string }
+
+function Spinner({ className, label = 'Loading', ...props }: SpinnerProps) {
   return (
-    <Loader2Icon
+    <svg
       role="status"
-      aria-label="Loading"
-      className={cn('size-4 animate-spin', className)}
+      aria-label={label}
+      viewBox="0 0 24 24"
+      fill="none"
+      className={cn('inline-block size-4 shrink-0 align-middle animate-[spin_1s_steps(12)_infinite] motion-reduce:animate-none', className)}
       {...props}
-    />
+    >
+      {Array.from({ length: 12 }, (_, segment) => (
+        <path
+          key={segment}
+          d="M12 2.5v4"
+          stroke="currentColor"
+          strokeWidth="2.25"
+          strokeLinecap="round"
+          opacity={(segment + 1) / 12}
+          transform={`rotate(${segment * 30} 12 12)`}
+        />
+      ))}
+    </svg>
   )
 }
 

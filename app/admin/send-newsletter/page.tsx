@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
-import { Mail, Send, CheckCircle, XCircle, Loader } from "lucide-react";
+import { Mail, Send, CheckCircle, XCircle } from "lucide-react";
 
 interface Post {
   id: string;
@@ -86,8 +87,7 @@ export default function SendNewsletterPage() {
       <div className="bg-white rounded-lg shadow p-6 max-w-2xl">
         {loading ? (
           <div className="text-center py-8">
-            <Loader className="animate-spin mx-auto mb-2" size={32} />
-            <p className="text-gray-500">Loading posts...</p>
+            <p className="text-gray-500"><Spinner label="Loading posts" className="size-8" /></p>
           </div>
         ) : (
           <div className="space-y-6">
@@ -163,8 +163,7 @@ export default function SendNewsletterPage() {
             >
               {sending ? (
                 <>
-                  <Loader className="animate-spin" size={20} />
-                  Sending...
+                  <Spinner label="Sending" />
                 </>
               ) : (
                 <>

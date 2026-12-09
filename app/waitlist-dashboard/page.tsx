@@ -1,5 +1,6 @@
 "use client"
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect, Suspense } from "react"
 import { Copy, Check, Share2, Users, TrendingUp, Heart, Sparkles, ArrowRight } from "lucide-react"
 import { SiteFooter } from "@/components/site-footer"
@@ -96,8 +97,7 @@ function WaitlistDashboardContent() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading your dashboard...</p>
+          <p className="text-gray-600 dark:text-gray-400"><Spinner label="Loading your dashboard" className="size-8" /></p>
         </div>
       </div>
     )
@@ -303,8 +303,7 @@ export default function WaitlistDashboardPage() {
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+          <p className="text-gray-600 dark:text-gray-400"><Spinner label="Loading" className="size-8" /></p>
         </div>
       </div>
     }>

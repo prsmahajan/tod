@@ -1,9 +1,10 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Mail, CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { Mail, CheckCircle, XCircle } from "lucide-react";
 
 export default function UnsubscribePage() {
   const searchParams = useSearchParams();
@@ -87,8 +88,7 @@ export default function UnsubscribePage() {
 
         {status === "loading" && (
           <div className="text-center py-8">
-            <Loader2 className="animate-spin mx-auto mb-4" size={48} />
-            <p className="text-gray-600">Processing your request...</p>
+            <p className="text-gray-600"><Spinner label="Processing your request" className="size-8" /></p>
           </div>
         )}
 

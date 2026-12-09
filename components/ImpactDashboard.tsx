@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import { Users, Utensils, Heart, Target } from "lucide-react";
 
@@ -38,7 +39,7 @@ export function ImpactDashboard() {
     return (
       <div className="py-20 bg-slate-50 dark:bg-slate-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="text-slate-600 dark:text-slate-400">Loading impact data...</div>
+          <div className="text-slate-600 dark:text-slate-400"><Spinner label="Loading impact data" className="size-8" /></div>
         </div>
       </div>
     );

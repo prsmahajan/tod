@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/neon/auth";
 import { toast } from "sonner";
@@ -158,7 +159,7 @@ export default function UsersPage() {
   }
 
   if (loading) {
-    return <div className="text-center py-12">Loading users...</div>;
+    return <div className="text-center py-12"><Spinner label="Loading users" className="size-8" /></div>;
   }
 
   if (error) {
@@ -186,7 +187,7 @@ export default function UsersPage() {
             className="flex items-center gap-2 px-4 py-2 bg-white text-black border border-black hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <Send className="w-4 h-4" />
-            {sendingVerification ? 'Sending...' : `Send Verification (${unverifiedCount})`}
+            {sendingVerification ? <Spinner label="Sending" /> : `Send Verification (${unverifiedCount})`}
           </button>
         )}
       </div>

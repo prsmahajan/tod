@@ -1,10 +1,11 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/neon/auth";
 import Link from "next/link";
-import { Bookmark, Calendar, Loader2, Trash2 } from "lucide-react";
+import { Bookmark, Calendar, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export const dynamic = 'force-dynamic';
@@ -96,7 +97,7 @@ export default function SavedPostsPage() {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin text-[#212121]" size={48} />
+        <Spinner label="Loading" className="size-10" />
       </div>
     );
   }
@@ -189,7 +190,7 @@ export default function SavedPostsPage() {
                       className="flex items-center gap-1 text-[#DC2626] hover:opacity-70 text-sm font-medium disabled:opacity-50 transition-opacity"
                     >
                       {removingId === savedPost.post.id ? (
-                        <Loader2 size={14} className="animate-spin" />
+                        <Spinner label="Loading" className="size-5" />
                       ) : (
                         <Trash2 size={14} />
                       )}

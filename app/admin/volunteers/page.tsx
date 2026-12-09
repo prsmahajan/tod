@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/neon/auth";
 import { toast } from "sonner";
@@ -271,7 +272,7 @@ export default function VolunteersPage() {
       {/* Volunteers List */}
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="w-8 h-8 border-2 border-[var(--color-text-primary)]/30 border-t-[var(--color-text-primary)] rounded-full animate-spin" />
+          <Spinner label="Loading" className="size-8" />
         </div>
       ) : filteredVolunteers.length > 0 ? (
         <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg overflow-hidden">
@@ -509,8 +510,7 @@ export default function VolunteersPage() {
                   >
                     {sendingInvite ? (
                       <>
-                        <div className="w-4 h-4 border-2 border-[var(--color-bg)]/30 border-t-[var(--color-bg)] rounded-full animate-spin" />
-                        Sending...
+                        <Spinner label="Sending" />
                       </>
                     ) : (
                       <>

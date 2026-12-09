@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Tag, Trash2, Edit2, X, Save } from "lucide-react";
@@ -194,7 +195,7 @@ export default function CategoriesPage() {
                 disabled={saving}
                 className="bg-white text-[#1a1a1a] px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#f0f0f0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {saving ? "Creating..." : "Create Category"}
+                {saving ? <Spinner label="Creating" /> : "Create Category"}
               </button>
               <button
                 type="button"
@@ -212,7 +213,7 @@ export default function CategoriesPage() {
       <div className="bg-[#1e1e1e] border border-[#2a2a2a] rounded-xl overflow-hidden">
         {loading ? (
           <div className="p-12 text-center">
-            <div className="w-8 h-8 border-2 border-[#3a3a3a] border-t-white rounded-full animate-spin mx-auto" />
+            <Spinner label="Loading" className="size-8 mx-auto" />
           </div>
         ) : categories.length === 0 ? (
           <div className="p-12 text-center">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import React, { useState, useRef, useEffect } from 'react';
 import Icon from './Icon';
 import { useInertRegion } from '@/lib/accessibility/inert-region';
@@ -214,7 +215,7 @@ const Chatbot: React.FC = () => {
           {isLoading && (
              <div className="flex my-2 justify-start">
               <div className="px-3 py-2 rounded-lg bg-[var(--color-border)] text-sm">
-                <span className="animate-pulse">...</span>
+                <Spinner label="Preparing a reply" />
               </div>
             </div>
           )}

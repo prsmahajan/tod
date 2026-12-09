@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import Icon from "./Icon";
@@ -180,7 +181,7 @@ export function ExitIntentPopup() {
             >
               {loading ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-[var(--color-bg)]/30 border-t-[var(--color-bg)] rounded-full animate-spin" />
+                  <Spinner label="Loading" className="size-5" />
                   Joining...
                 </>
               ) : (

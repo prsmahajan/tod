@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import { parseGuestOrderRequest } from '@/lib/razorpay/guest-checkout';
 import { createServerCheckoutSelection } from '@/lib/analytics/support-funnel';
+import { DONATION_SOURCE } from '@/lib/razorpay/donation-source';
 
 export async function POST(req: NextRequest) {
   try {
@@ -50,6 +51,7 @@ export async function POST(req: NextRequest) {
       currency: 'INR',
       receipt: `receipt_${Date.now()}`,
       notes: {
+        todSource: DONATION_SOURCE,
         planType,
         userId: 'anonymous',
       },

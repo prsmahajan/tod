@@ -1,5 +1,7 @@
 "use client";
 
+import { contributionStatus, formatContribution, formatContributionTotals } from '@/lib/donations/display';
+import LoadingSpinner from '@/components/LoadingSpinner';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/neon/auth';
@@ -10,6 +12,7 @@ import PersonalImpact from '@/components/PersonalImpact';
 
 interface Stats {
   totalContributed: number;
+  successfulAmounts: Record<string, number>;
   transactionCount: number;
   photosSubmitted: number;
   photosApproved: number;
@@ -29,6 +32,7 @@ export default function DashboardOverview() {
   const { user } = useAuth();
   const [stats, setStats] = useState<Stats>({
     totalContributed: 0,
+    successfulAmounts: {},
     transactionCount: 0,
     photosSubmitted: 0,
     photosApproved: 0,
@@ -80,6 +84,7 @@ export default function DashboardOverview() {
 
         setStats({
           totalContributed: transactionsResponse.successfulAmount,
+          successfulAmounts: transactionsResponse.successfulAmounts,
           transactionCount: transactionsResponse.successfulCount,
           photosSubmitted: photosResponse.total,
           photosApproved: approvedResponse.total,
@@ -98,11 +103,7 @@ export default function DashboardOverview() {
   }, [user?.email, user?.$id]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-[var(--color-text-secondary)]">Loading your dashboard...</p>
-      </div>
-    );
+    return <LoadingSpinner label="Loading your dashboard" />;
   }
 
   return (
@@ -129,9 +130,9 @@ export default function DashboardOverview() {
       {/* Stats Grid */}
       <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg p-4">
-          <p className="text-xs text-[var(--color-text-secondary)] uppercase tracking-wider">Total Contributed</p>
+          <p className="text-xs text-[var(--color-text-secondary)] uppercase tracking-wider">Total after refunds</p>
           <p className="mt-2 font-heading text-2xl font-bold text-[var(--color-text-primary)]">
-            ₹{stats.totalContributed.toLocaleString()}
+            {formatContributionTotals(stats.successfulAmounts)}
           </p>
         </div>
         <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg p-4">
@@ -216,11 +217,13 @@ export default function DashboardOverview() {
                     {transaction.type === 'subscription' ? 'Subscription Payment' : 'One-time Donation'}
                   </p>
                   <p className="text-xs text-[var(--color-text-secondary)]">
-                    {new Date(transaction.$createdAt).toLocaleDateString()} • {transaction.planType}
+                    {new Date(transaction.$createdAt).toLocaleDateString()}{' · '}
+                    {transaction.provider === 'kofi' ? 'Ko-fi' : transaction.planType}
+                    {transaction.refundedAmount ? ` · ${contributionStatus(transaction)}` : ''}
                   </p>
                 </div>
                 <p className="font-heading font-bold text-[var(--color-text-primary)]">
-                  ₹{transaction.amount}
+                  {formatContribution(transaction.amount, transaction.currency)}
                 </p>
               </div>
             ))}

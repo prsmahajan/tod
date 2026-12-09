@@ -1,5 +1,6 @@
 "use client"
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState } from "react"
 import { SiteFooter } from "@/components/site-footer"
 import { Button } from "@/components/ui/button"
@@ -286,7 +287,7 @@ export default function CommunityPage() {
                   size="lg"
                 >
                   {loading ? (
-                    "Submitting..."
+                    <Spinner label="Submitting" />
                   ) : (
                     <>
                       <Heart className="mr-2" size={20} />

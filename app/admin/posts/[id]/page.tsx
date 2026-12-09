@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { EnhancedEditor } from "@/components/editor/EnhancedEditor";
@@ -259,7 +260,7 @@ export default function EditPostPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+        <Spinner label="Loading" className="size-8" />
       </div>
     );
   }
@@ -520,7 +521,7 @@ export default function EditPostPage() {
                 className="flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:bg-gray-400"
               >
                 <Save size={18} />
-                {saving ? "Saving..." : "Save Changes"}
+                {saving ? <Spinner label="Saving" /> : "Save Changes"}
               </button>
               <Link
                 href="/admin/posts"
@@ -544,7 +545,7 @@ export default function EditPostPage() {
               </div>
               <div className="max-h-[600px] overflow-y-auto">
                 {loadingVersions ? (
-                  <div className="p-4 text-center text-gray-500">Loading...</div>
+                  <div className="p-4 text-center text-gray-500"><Spinner label="Loading" className="size-8" /></div>
                 ) : versions.length === 0 ? (
                   <div className="p-4 text-center text-gray-500">
                     No previous versions

@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from '@/components/ui/spinner';
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/neon/auth";
@@ -206,7 +207,7 @@ export function LoginModal({ children }: LoginModalProps) {
                 type="submit"
                 className="w-full bg-black text-white py-2 rounded-lg hover:opacity-80 transition-opacity disabled:opacity-50 text-sm font-medium"
               >
-                {loading ? "Checking..." : "Continue"}
+                {loading ? <Spinner label="Checking" /> : "Continue"}
               </button>
             </form>
           ) : emailExists ? (
@@ -225,7 +226,7 @@ export function LoginModal({ children }: LoginModalProps) {
                 disabled={loading}
                 className="w-full bg-black text-white py-2 rounded-lg hover:opacity-80 transition-opacity disabled:opacity-50 text-sm font-medium"
               >
-                {loading ? "Sending..." : "Send Magic Link"}
+                {loading ? <Spinner label="Sending" /> : "Send Magic Link"}
               </button>
 
               <div className="relative flex items-center my-3">
@@ -252,7 +253,7 @@ export function LoginModal({ children }: LoginModalProps) {
                   type="submit"
                   className="w-full bg-black text-white py-2 rounded-lg hover:opacity-80 transition-opacity disabled:opacity-50 text-sm font-medium"
                 >
-                  {loading ? "Signing in..." : "Log in"}
+                  {loading ? <Spinner label="Signing in" /> : "Log in"}
                 </button>
               </form>
               
@@ -301,7 +302,7 @@ export function LoginModal({ children }: LoginModalProps) {
                 type="submit"
                 className="w-full bg-black text-white py-2 rounded-lg hover:opacity-80 transition-opacity disabled:opacity-50 text-sm font-medium"
               >
-                {loading ? "Creating..." : "Sign up"}
+                {loading ? <Spinner label="Creating" /> : "Sign up"}
               </button>
               
               <button

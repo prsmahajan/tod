@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import React, { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/neon/auth";
@@ -241,8 +242,7 @@ export default function AIPhotosPage() {
         >
           {processingBatch ? (
             <>
-              <div className="w-4 h-4 border-2 border-[var(--color-bg)]/30 border-t-[var(--color-bg)] rounded-full animate-spin" />
-              Processing...
+              <Spinner label="Processing" />
             </>
           ) : (
             <>
@@ -286,8 +286,7 @@ export default function AIPhotosPage() {
       {loading ? (
         <div className="flex items-center justify-center h-64">
           <div className="flex flex-col items-center gap-4">
-            <div className="w-8 h-8 border-2 border-[var(--color-text-primary)]/30 border-t-[var(--color-text-primary)] rounded-full animate-spin" />
-            <p className="text-[var(--color-text-secondary)]">Loading queue...</p>
+            <p className="text-[var(--color-text-secondary)]"><Spinner label="Loading queue" className="size-8" /></p>
           </div>
         </div>
       ) : items.length > 0 ? (
@@ -588,7 +587,7 @@ export default function AIPhotosPage() {
                         disabled={processing}
                         className="px-4 py-2 bg-blue-500 text-white rounded-lg text-sm font-medium hover:bg-blue-600 disabled:opacity-50 cursor-pointer"
                       >
-                        {processing ? "Analyzing..." : "Analyze with AI"}
+                        {processing ? <Spinner label="Analyzing" /> : "Analyze with AI"}
                       </button>
                     </div>
                   )}

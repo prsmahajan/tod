@@ -3,6 +3,7 @@ import Razorpay from 'razorpay';
 import { getPlanDetails } from '@/lib/razorpay/plans';
 import { parseGuestSubscriptionRequest } from '@/lib/razorpay/guest-checkout';
 import { createServerCheckoutSelection } from '@/lib/analytics/support-funnel';
+import { DONATION_SOURCE } from '@/lib/razorpay/donation-source';
 
 export async function POST(req: NextRequest) {
   try {
@@ -85,6 +86,7 @@ export async function POST(req: NextRequest) {
       total_count: billingCycle === 'weekly' ? 104 : 24, // 2 years worth
       customer_notify: 1,
       notes: {
+        todSource: DONATION_SOURCE,
         planType,
         billingCycle,
         userId: 'anonymous',

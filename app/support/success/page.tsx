@@ -45,7 +45,11 @@ export default async function SupportSuccessPage({ searchParams }: SupportSucces
 
         {mode === "subscription" && (
           <p className="mx-auto mt-8 max-w-xl text-sm text-[var(--color-text-secondary)]">
-            To cancel without a TOD account, email{" "}
+            To manage recurring support,{" "}
+            <Link href="/login?redirect=/app/subscription" className="font-medium text-[var(--color-text-primary)] hover:underline">
+              sign in with your checkout email
+            </Link>
+            . For help by email, contact{" "}
             <a href="mailto:account@theopendraft.com" className="font-medium text-[var(--color-text-primary)] hover:underline">
               account@theopendraft.com
             </a>{" "}

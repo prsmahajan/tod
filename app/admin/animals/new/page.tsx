@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -175,7 +176,7 @@ export default function NewAnimalPage() {
               disabled={uploading}
               className="w-full border rounded-lg p-3"
             />
-            {uploading && <p className="text-sm text-gray-500">Uploading...</p>}
+            {uploading && <p className="text-sm text-gray-500"><Spinner label="Uploading" className="size-8" /></p>}
             {formData.photoUrl && (
               <div className="mt-2">
                 <img src={formData.photoUrl} alt="Preview" className="w-32 h-32 object-cover rounded" />
@@ -264,7 +265,7 @@ export default function NewAnimalPage() {
             disabled={loading}
             className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:bg-gray-400"
           >
-            {loading ? "Creating..." : "Create Animal"}
+            {loading ? <Spinner label="Creating" /> : "Create Animal"}
           </button>
           <Link
             href="/admin/animals"

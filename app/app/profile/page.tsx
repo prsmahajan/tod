@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from '@/components/ui/spinner';
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/lib/neon/auth';
 import { toast } from 'sonner';
@@ -141,7 +142,7 @@ export default function ProfilePage() {
 
               {uploading && (
                 <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
-                  <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <Spinner label="Loading" className="size-8" />
                 </div>
               )}
             </div>
@@ -162,7 +163,7 @@ export default function ProfilePage() {
                 className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-text-primary)] text-[var(--color-bg)] rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Upload className="w-4 h-4" />
-                {uploading ? 'Uploading...' : 'Upload Photo'}
+                {uploading ? <Spinner label="Uploading" /> : 'Upload Photo'}
               </button>
 
               <p className="mt-3 text-sm text-[var(--color-text-secondary)]">
@@ -209,7 +210,7 @@ export default function ProfilePage() {
               disabled={savingName}
               className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-text-primary)] text-[var(--color-bg)] rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              {savingName ? 'Saving...' : 'Save Changes'}
+              {savingName ? <Spinner label="Saving" /> : 'Save Changes'}
             </button>
           </form>
         </div>
