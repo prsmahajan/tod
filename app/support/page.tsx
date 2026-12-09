@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import AnimatedSection from '@/components/AnimatedSection';
 import Footer from '@/components/Footer';
 import { useAuth } from '@/lib/neon/auth';
 import Script from 'next/script';
+import { DONATION_AMOUNTS_INR, getDonationAmount } from '@/lib/donations/public-rules';
+import { isSafeSupportReference } from '@/lib/razorpay/public-status';
 import { toast } from 'sonner';
 import { detectUserLocationClient } from '@/lib/geolocation';
 import {
@@ -94,10 +96,10 @@ const SupportPage: React.FC = () => {
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('one-time');
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [razorpayLoaded, setRazorpayLoaded] = useState(false);
+  const checkoutInProgress = useRef(false);
+  const currencySelected = useRef(false);
   const [isIndia, setIsIndia] = useState(true);
   const [currencySymbol, setCurrencySymbol] = useState('₹');
-  const [locationDetected, setLocationDetected] = useState(false);
   const [customAmount, setCustomAmount] = useState('');
   const [customAmountError, setCustomAmountError] = useState('');
   
@@ -108,21 +110,19 @@ const SupportPage: React.FC = () => {
     async function detectLocation() {
       try {
         const location = await detectUserLocationClient();
-        console.log('[Support Page] Location detected:', location);
-        setIsIndia(location.isIndia);
-        setCurrencySymbol(location.isIndia ? '₹' : '$');
-        setLocationDetected(true);
-        console.log('[Support Page] Currency set to:', location.isIndia ? 'INR (₹)' : 'USD ($)');
+        if (!currencySelected.current) {
+          setIsIndia(location.isIndia);
+          setCurrencySymbol(location.isIndia ? '₹' : '$');
+        }
       } catch (error) {
         console.error('[Support Page] Failed to detect location:', error);
-        setLocationDetected(true); // Continue with default (India)
       }
     }
     detectLocation();
   }, []);
 
   // Base amounts in INR and USD
-  const oneTimeAmountsINR = { seedling: 99, sprout: 499, tree: 999 };
+  const oneTimeAmountsINR = DONATION_AMOUNTS_INR;
   const oneTimeAmountsUSD = { seedling: 5, sprout: 10, tree: 25 };
   const subscriptionAmountsINR: Record<BillingCycle, Record<PlanType, number>> = {
     weekly: { seedling: 29, sprout: 99, tree: 199 },
@@ -145,9 +145,30 @@ const SupportPage: React.FC = () => {
     tree: baseAmounts.tree,
   };
 
+  function beginCheckout() {
+    if (checkoutInProgress.current) return false;
+    checkoutInProgress.current = true;
+    setIsProcessing(true);
+    return true;
+  }
+
+  function finishCheckout() {
+    checkoutInProgress.current = false;
+    setIsProcessing(false);
+  }
+
+  function canOpenRazorpay(selection: CheckoutSelection) {
+    if (typeof window.Razorpay !== 'function') {
+      trackPublicEvent('checkout_failed', { ...selection, errorCode: 'gateway_unavailable' });
+      toast.warning('Payment gateway is loading. Please try again.');
+      return false;
+    }
+    return true;
+  }
+
   // Handle one-time payment
   const handleOneTimePayment = async (amount: number, planType: DonationPlan) => {
-    setIsProcessing(true);
+    if (!beginCheckout()) return;
     let failureCode: CheckoutFailureCode = 'order_create_failed';
     let analyticsSelection: CheckoutSelection = { amount, planType };
 
@@ -208,14 +229,19 @@ const SupportPage: React.FC = () => {
               ...serverSelection,
               errorCode: 'verification_failed',
             });
-            toast.error('Payment verification failed. Please contact support.');
-            setIsProcessing(false);
+            const reference = response.razorpay_payment_id;
+            if (typeof reference === 'string' && isSafeSupportReference('payment', reference)) {
+              window.location.href = `/support/success?payment_id=${encodeURIComponent(reference)}`;
+              return;
+            }
+            toast.error('Payment verification failed. Check your Razorpay receipt or contact support before retrying.');
+            finishCheckout();
           }
         },
         modal: {
           ondismiss: function () {
             trackPublicEvent('checkout_dismissed', serverSelection);
-            setIsProcessing(false);
+            finishCheckout();
           },
         },
       };
@@ -223,17 +249,20 @@ const SupportPage: React.FC = () => {
       failureCode = 'checkout_open_failed';
       trackPublicEvent('checkout_started', serverSelection);
       const razorpay = new window.Razorpay(options);
+      razorpay.on('payment.failed', () => {
+        toast.error('Payment was not completed. You can retry in the checkout window.');
+      });
       razorpay.open();
     } catch (error: any) {
       trackPublicEvent('checkout_failed', { ...analyticsSelection, errorCode: failureCode });
       toast.error(error.message || 'Failed to initiate payment.');
-      setIsProcessing(false);
+      finishCheckout();
     }
   };
 
   // Handle subscription payment
   const handleSubscription = async (amount: number, planType: PlanType) => {
-    setIsProcessing(true);
+    if (!beginCheckout()) return;
     let failureCode: CheckoutFailureCode = 'subscription_create_failed';
     let analyticsSelection: CheckoutSelection = { amount, planType };
 
@@ -275,7 +304,7 @@ const SupportPage: React.FC = () => {
         modal: {
           ondismiss: function () {
             trackPublicEvent('checkout_dismissed', serverSelection);
-            setIsProcessing(false);
+            finishCheckout();
           },
         },
       };
@@ -283,43 +312,19 @@ const SupportPage: React.FC = () => {
       failureCode = 'checkout_open_failed';
       trackPublicEvent('checkout_started', serverSelection);
       const razorpay = new window.Razorpay(options);
+      razorpay.on('payment.failed', () => {
+        toast.error('Payment was not completed. You can retry in the checkout window.');
+      });
       razorpay.open();
     } catch (error: any) {
       trackPublicEvent('checkout_failed', { ...analyticsSelection, errorCode: failureCode });
       toast.error(error.message || 'Failed to create subscription.');
-      setIsProcessing(false);
+      finishCheckout();
     }
   };
 
-  // Handle Ko-fi payment for international users
-  const handleKofiPayment = (amount: number, planType: PlanType) => {
-    const kofiUrl = `https://ko-fi.com/${kofiUsername}`;
-    
-    // Calculate popup window position (centered)
-    const width = 480;
-    const height = 700;
-    const left = (window.innerWidth - width) / 2 + window.screenX;
-    const top = (window.innerHeight - height) / 2 + window.screenY;
-    
-    // Open Ko-fi in a popup window (feels more inline than a new tab)
-    const popup = window.open(
-      kofiUrl,
-      'kofi_popup',
-      `width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`
-    );
-    
-    if (popup) {
-      popup.focus();
-      toast.success('Ko-fi payment window opened', {
-        description: `Complete your $${amount} donation in the popup window.`,
-      });
-    } else {
-      // Popup blocked - fall back to new tab
-      toast.info('Opening Ko-fi in a new tab...', {
-        description: 'Please allow popups for a better experience.',
-      });
-      window.open(kofiUrl, '_blank');
-    }
+  const handleKofiPayment = () => {
+    window.location.assign(`https://ko-fi.com/${encodeURIComponent(kofiUsername)}`);
   };
 
   const handleSupport = (amount: number, planType: PlanType) => {
@@ -327,20 +332,11 @@ const SupportPage: React.FC = () => {
 
     // For international users (USD), use Ko-fi
     if (!isIndia) {
-      handleKofiPayment(amount, planType);
+      handleKofiPayment();
       return;
     }
 
-    // For Indian users (INR), use Razorpay
-    if (!razorpayLoaded) {
-      trackPublicEvent('checkout_failed', {
-        planType,
-        amount,
-        errorCode: 'gateway_unavailable',
-      });
-      toast.warning('Payment gateway is loading. Please try again.');
-      return;
-    }
+    if (!canOpenRazorpay({ planType, amount })) return;
 
     if (paymentMode === 'one-time') {
       handleOneTimePayment(amount, planType);
@@ -349,32 +345,26 @@ const SupportPage: React.FC = () => {
     }
   };
 
-  const handleCustomSupport = () => {
-    const amount = Number(customAmount);
-    if (!Number.isSafeInteger(amount) || amount < 50 || amount > 100000) {
+  const handleCustomSupport = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    let amount: number;
+    try {
+      amount = getDonationAmount('custom', Number(customAmount));
+    } catch {
       setCustomAmountError('Enter a whole rupee amount from ₹50 to ₹1,00,000.');
       return;
     }
 
     setCustomAmountError('');
-    trackPublicEvent('amount_selected', { planType: 'custom', amount });
-    if (!razorpayLoaded) {
-      trackPublicEvent('checkout_failed', {
-        planType: 'custom',
-        amount,
-        errorCode: 'gateway_unavailable',
-      });
-      toast.warning('Payment gateway is loading. Please try again.');
-      return;
-    }
-    void handleOneTimePayment(amount, 'custom');
+    const selection = { planType: 'custom', amount } as const;
+    trackPublicEvent('amount_selected', selection);
+    if (canOpenRazorpay(selection)) void handleOneTimePayment(amount, 'custom');
   };
 
   return (
     <>
       <Script
         src="https://checkout.razorpay.com/v1/checkout.js"
-        onLoad={() => setRazorpayLoaded(true)}
         onError={() => toast.error('Payment gateway failed to load. Please refresh.')}
       />
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16 pt-32">
@@ -384,11 +374,25 @@ const SupportPage: React.FC = () => {
             <p className="mt-4 text-lg text-[var(--color-text-secondary)]">
               Choose a one-time contribution or recurring support. A TOD account is not required. Approved feeding records remain public while contribution totals are paused for historical currency verification.
             </p>
-            {locationDetected && (
-              <p className="mt-3 text-sm text-[var(--color-text-secondary)]">
-                Prices shown in {isIndia ? 'Indian Rupees (₹)' : 'US Dollars ($)'}
-              </p>
-            )}
+            <label className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 text-sm text-[var(--color-text-secondary)]">
+              Payment currency
+              <select
+                value={isIndia ? 'INR' : 'USD'}
+                disabled={isProcessing}
+                onChange={(event) => {
+                  currencySelected.current = true;
+                  const india = event.target.value === 'INR';
+                  setIsIndia(india);
+                  setCurrencySymbol(india ? '₹' : '$');
+                  setPaymentMode('one-time');
+                  setCustomAmountError('');
+                }}
+                className="min-h-11 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3"
+              >
+                <option value="INR">INR (₹) · Razorpay</option>
+                <option value="USD">USD ($) · Ko-fi</option>
+              </select>
+            </label>
           </header>
         </AnimatedSection>
 
@@ -430,7 +434,7 @@ const SupportPage: React.FC = () => {
                 <span className="text-sm font-medium text-[var(--color-text-primary)]">Powered by Ko-fi</span>
               </div>
               <p className="mt-3 text-xs text-[var(--color-text-secondary)]">
-                International payments are processed securely via Ko-fi (0% platform fee)
+                The amounts below are suggestions. Choose your amount on Ko-fi.
               </p>
             </div>
           </AnimatedSection>
@@ -507,7 +511,7 @@ const SupportPage: React.FC = () => {
 
         {isIndia && paymentMode === 'one-time' && (
           <AnimatedSection>
-            <div className="mx-auto mt-10 max-w-md rounded-lg border border-[var(--color-border)] bg-[var(--color-card-bg)] p-6 sm:p-8">
+            <form noValidate onSubmit={handleCustomSupport} className="mx-auto mt-10 max-w-md rounded-lg border border-[var(--color-border)] bg-[var(--color-card-bg)] p-6 sm:p-8">
               <label
                 htmlFor="custom-amount"
                 className="block text-sm font-medium text-[var(--color-text-primary)]"
@@ -545,15 +549,14 @@ const SupportPage: React.FC = () => {
                   </p>
                 </div>
                 <button
-                  type="button"
-                  onClick={handleCustomSupport}
+                  type="submit"
                   disabled={isProcessing}
                   className="min-h-11 whitespace-nowrap rounded-lg bg-[var(--color-text-primary)] px-6 py-3 font-medium text-[var(--color-bg)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isProcessing ? 'Processing...' : 'Donate amount'}
                 </button>
               </div>
-            </div>
+            </form>
           </AnimatedSection>
         )}
 

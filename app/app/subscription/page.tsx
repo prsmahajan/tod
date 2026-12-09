@@ -1,32 +1,20 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import Script from 'next/script';
 import Link from 'next/link';
 import { useAuth } from '@/lib/neon/auth';
 import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/neon/client';
 import { Query } from '@/lib/neon/client';
 import type { Subscription } from '@/lib/neon/types';
-import { toast } from 'sonner';
 import SubscriptionCancellationContact from '@/components/account/SubscriptionCancellationContact';
 
 type PlanType = 'seedling' | 'sprout' | 'tree';
 type BillingCycle = 'weekly' | 'monthly';
 
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
-
 export default function SubscriptionPage() {
   const { user } = useAuth();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [processingUpgrade, setProcessingUpgrade] = useState(false);
-  const [razorpayLoaded, setRazorpayLoaded] = useState(false);
-
   useEffect(() => {
     async function fetchSubscription() {
       if (!user?.email) return;
@@ -54,80 +42,6 @@ export default function SubscriptionPage() {
 
     fetchSubscription();
   }, [user?.email]);
-
-  const handleUpgradeClick = async (planType: PlanType, billingCycle: BillingCycle, amount: number) => {
-    if (!subscription || !user) return;
-
-    if (!razorpayLoaded) {
-      toast.warning('Payment gateway is loading. Please try again.');
-      return;
-    }
-
-    setProcessingUpgrade(true);
-
-    try {
-      const response = await fetch('/api/razorpay/create-subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          planType,
-          billingCycle,
-          customerEmail: user.email || '',
-          customerName: user.name || '',
-          customerContact: (user as any).phone || '',
-          displayAmount: amount,
-          displayCurrency: 'INR',
-        }),
-      });
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || 'Failed to create subscription');
-      }
-
-      const data = await response.json();
-
-      const options = {
-        key: data.keyId,
-        subscription_id: data.subscriptionId,
-        name: 'The Open Draft',
-        description: `Upgrade to ${getPlanLabel(planType)} ${billingCycle === 'weekly' ? 'Weekly' : 'Monthly'}`,
-        prefill: {
-          name: user.name || '',
-          email: user.email || '',
-          contact: (user as any).phone || '',
-        },
-        notes: {
-          planType,
-          billingCycle,
-          userId: user.$id,
-          customerEmail: user.email || '',
-          customerName: user.name || '',
-          displayAmount: amount,
-          displayCurrency: 'INR',
-        },
-        theme: { color: '#A8A29E' },
-        handler: async function () {
-          toast.success('Subscription upgraded!', { 
-            description: 'Your new plan will be active once payment is confirmed.' 
-          });
-          setShowUpgradeModal(false);
-          setTimeout(() => window.location.reload(), 1000);
-        },
-        modal: {
-          ondismiss: function () {
-            setProcessingUpgrade(false);
-          },
-        },
-      };
-
-      const razorpay = new window.Razorpay(options);
-      razorpay.open();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to start upgrade.');
-      setProcessingUpgrade(false);
-    }
-  };
 
   const getStatusColor = (status: Subscription['status']) => {
     switch (status) {
@@ -168,51 +82,12 @@ export default function SubscriptionPage() {
     return 0;
   };
 
-  const getPlanLabel = (planType: PlanType): string => {
-    if (planType === 'seedling') return 'Seedling';
-    if (planType === 'sprout') return 'Sprout';
-    return 'Tree';
-  };
-
   const displayAmount =
     subscription && subscription.amount > 0
       ? subscription.amount
       : subscription
       ? getFallbackAmount(subscription.planType as PlanType, subscription.billingCycle as BillingCycle)
       : 0;
-
-  const planRank: Record<PlanType, number> = {
-    seedling: 1,
-    sprout: 2,
-    tree: 3,
-  };
-
-  // Generate all upgrade options (higher tier plans with both billing cycles)
-  type UpgradeOption = { planType: PlanType; billingCycle: BillingCycle; amount: number };
-  const upgradeOptions: UpgradeOption[] = [];
-
-  if (subscription && subscription.planType) {
-    const currentRank = planRank[subscription.planType as PlanType];
-    const allPlans: PlanType[] = ['seedling', 'sprout', 'tree'];
-    const higherTierPlans = allPlans.filter((p) => planRank[p] > currentRank);
-    
-    // Add both weekly and monthly options for each higher tier
-    higherTierPlans.forEach((planType) => {
-      upgradeOptions.push({
-        planType,
-        billingCycle: 'weekly',
-        amount: getFallbackAmount(planType, 'weekly'),
-      });
-      upgradeOptions.push({
-        planType,
-        billingCycle: 'monthly',
-        amount: getFallbackAmount(planType, 'monthly'),
-      });
-    });
-    
-    // Sort by amount (ascending) so cheaper options appear first
-    upgradeOptions.sort((a, b) => a.amount - b.amount);
-  }
 
   if (loading) {
     return (
@@ -224,11 +99,7 @@ export default function SubscriptionPage() {
 
   return (
     <>
-      <Script
-        src="https://checkout.razorpay.com/v1/checkout.js"
-        onLoad={() => setRazorpayLoaded(true)}
-        onError={() => toast.error('Payment gateway failed to load. Please refresh.')}
-      />
+
       
       <div className="max-w-2xl">
         <h1 className="font-heading text-3xl font-bold text-[var(--color-text-primary)]">
@@ -316,13 +187,9 @@ export default function SubscriptionPage() {
               {/* Actions */}
               {subscription.status === 'active' && (
                 <div className="mt-6 space-y-4 border-t border-[var(--color-border)] pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowUpgradeModal(true)}
-                    className="min-h-11 w-full rounded-lg border border-[var(--color-border)] px-4 py-3 text-center text-sm text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-bg)] cursor-pointer"
-                  >
-                    Upgrade Plan
-                  </button>
+                  <p className="text-sm text-[var(--color-text-secondary)]">
+                    To change plans, request cancellation of this subscription first. Start a new plan after cancellation is confirmed.
+                  </p>
                   <SubscriptionCancellationContact subscriptionId={subscription.razorpaySubscriptionId} />
                 </div>
               )}
@@ -446,70 +313,6 @@ export default function SubscriptionPage() {
         </div>
       </div>
 
-      {/* Upgrade Plan Modal */}
-      {subscription && showUpgradeModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--color-bg)] border border-[var(--color-border)] rounded-xl max-w-lg w-full p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-[var(--color-text-primary)]">Upgrade Plan</h2>
-              <button
-                type="button"
-                onClick={() => setShowUpgradeModal(false)}
-                className="p-2 hover:bg-[var(--color-card-bg)] rounded-lg cursor-pointer"
-              >
-                <svg className="w-5 h-5 text-[var(--color-text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            
-            {upgradeOptions.length === 0 ? (
-              <p className="text-sm text-[var(--color-text-secondary)]">
-                You&apos;re already on the highest plan. Thank you for your generous support!
-              </p>
-            ) : (
-              <>
-                <p className="text-sm text-[var(--color-text-secondary)] mb-6">
-                  Choose a higher recurring plan. You can also switch billing cycles.
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {upgradeOptions.map((option) => {
-                    return (
-                      <button
-                        key={`${option.planType}-${option.billingCycle}`}
-                        type="button"
-                        onClick={() => handleUpgradeClick(option.planType, option.billingCycle, option.amount)}
-                        disabled={processingUpgrade}
-                        className="border border-[var(--color-border)] rounded-lg p-4 text-left hover:border-[var(--color-text-primary)] hover:bg-[var(--color-card-bg)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <p className="text-xs uppercase tracking-widest text-[var(--color-text-secondary)] mb-1">
-                              {getPlanLabel(option.planType)} • {option.billingCycle === 'weekly' ? 'Weekly' : 'Monthly'}
-                            </p>
-                            <p className="font-heading text-2xl font-bold text-[var(--color-text-primary)]">
-                              ₹{option.amount}/{option.billingCycle === 'weekly' ? 'wk' : 'mo'}
-                            </p>
-                            <p className="mt-2 text-xs text-[var(--color-text-secondary)]">Recurring support</p>
-                          </div>
-                          <svg className="w-5 h-5 text-[var(--color-text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-                {processingUpgrade && (
-                  <p className="text-xs text-[var(--color-text-secondary)] mt-4 text-center">
-                    Opening Razorpay checkout...
-                  </p>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      )}
     </>
   );
 }

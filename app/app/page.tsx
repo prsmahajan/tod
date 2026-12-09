@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/neon/auth';
 import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/neon/client';
 import { Query } from '@/lib/neon/client';
-import type { Transaction, Subscription, UserPhoto } from '@/lib/neon/types';
+import type { Transaction, Subscription } from '@/lib/neon/types';
 import PersonalImpact from '@/components/PersonalImpact';
 
 interface Stats {
@@ -55,18 +55,6 @@ export default function DashboardOverview() {
         );
 
         const transactions = transactionsResponse.documents as unknown as Transaction[];
-        const totalContributed = transactions.reduce((sum, t) => sum + t.amount, 0);
-
-        // Fetch all transactions count
-        const allTransactionsResponse = await databases.listDocuments(
-          DATABASE_ID,
-          COLLECTIONS.TRANSACTIONS,
-          [
-            Query.equal('userEmail', user.email),
-            Query.equal('status', 'success'),
-          ]
-        );
-
         // Fetch active subscription by email
         const subscriptionsResponse = await databases.listDocuments(
           DATABASE_ID,
@@ -81,20 +69,20 @@ export default function DashboardOverview() {
         const activeSubscription = subscriptionsResponse.documents[0] as unknown as Subscription | null;
 
         // Fetch photos (keep userId for photos as they're uploaded directly)
-        const photosResponse = await databases.listDocuments(
-          DATABASE_ID,
-          COLLECTIONS.USER_PHOTOS,
-          [Query.equal('userId', user.$id)]
-        );
-
-        const photos = photosResponse.documents as unknown as UserPhoto[];
-        const approvedPhotos = photos.filter((p) => p.status === 'approved');
+        const [photosResponse, approvedResponse] = await Promise.all([
+          databases.listDocuments(DATABASE_ID, COLLECTIONS.USER_PHOTOS, [
+            Query.equal('userId', user.$id), Query.limit(1),
+          ]),
+          databases.listDocuments(DATABASE_ID, COLLECTIONS.USER_PHOTOS, [
+            Query.equal('userId', user.$id), Query.equal('status', 'approved'), Query.limit(1),
+          ]),
+        ]);
 
         setStats({
-          totalContributed: (allTransactionsResponse.documents as unknown as Transaction[]).reduce((sum, t) => sum + t.amount, 0),
-          transactionCount: allTransactionsResponse.total,
-          photosSubmitted: photos.length,
-          photosApproved: approvedPhotos.length,
+          totalContributed: transactionsResponse.successfulAmount,
+          transactionCount: transactionsResponse.successfulCount,
+          photosSubmitted: photosResponse.total,
+          photosApproved: approvedResponse.total,
           activeSubscription,
         });
 

@@ -173,6 +173,8 @@ export default function SupportStatus({ mode, reference }: SupportStatusProps) {
     reference ? { state: "checking" } : { state: "unknown" },
   );
   const successTracked = useRef(false);
+  const [attempt, setAttempt] = useState(0);
+  const [canRefresh, setCanRefresh] = useState(false);
 
   useEffect(() => {
     const selection = serverConfirmedAnalyticsSelection(status as unknown as Record<string, unknown>);
@@ -184,6 +186,8 @@ export default function SupportStatus({ mode, reference }: SupportStatusProps) {
   useEffect(() => {
     if (!reference) return;
 
+    setStatus({ state: "checking" });
+    setCanRefresh(false);
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
@@ -199,8 +203,12 @@ export default function SupportStatus({ mode, reference }: SupportStatusProps) {
         const next = await response.json() as PublicSupportStatus;
         if (cancelled) return;
         setStatus(next);
-        if ((next.state === "unknown" || next.state === "pending") && attempts < MAX_STATUS_CHECKS) {
-          timer = setTimeout(checkStatus, STATUS_CHECK_DELAY_MS);
+        if (next.state === "unknown" || next.state === "pending") {
+          if (attempts < MAX_STATUS_CHECKS) timer = setTimeout(checkStatus, STATUS_CHECK_DELAY_MS);
+          else {
+            setStatus({ state: "unknown" });
+            setCanRefresh(true);
+          }
         }
       } catch {
         if (cancelled) return;
@@ -208,6 +216,7 @@ export default function SupportStatus({ mode, reference }: SupportStatusProps) {
           timer = setTimeout(checkStatus, STATUS_CHECK_DELAY_MS);
         } else {
           setStatus({ state: "unknown" });
+          setCanRefresh(true);
         }
       }
     }
@@ -217,7 +226,20 @@ export default function SupportStatus({ mode, reference }: SupportStatusProps) {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [mode, reference]);
+  }, [mode, reference, attempt]);
 
-  return <SupportStatusDisplay mode={mode} status={status} />;
+  return (
+    <>
+      <SupportStatusDisplay mode={mode} status={status} />
+      {canRefresh && (
+        <button
+          type="button"
+          onClick={() => setAttempt(current => current + 1)}
+          className="mt-5 min-h-11 rounded-lg border border-[var(--color-border)] px-4 text-sm font-medium"
+        >
+          Check confirmation again
+        </button>
+      )}
+    </>
+  );
 }

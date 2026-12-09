@@ -41,14 +41,22 @@ export async function listRecords(collection: Collection, queries: readonly Reco
     )
   ` : Prisma.empty;
 
+  const paymentTotals = collection === 'transactions' ? Prisma.sql`
+    , count(*) FILTER (WHERE payload->>'status' = 'success')::int AS "successfulCount"
+    , coalesce(sum(CASE WHEN payload->>'status' = 'success' AND jsonb_typeof(payload->'amount') = 'number'
+          THEN (payload->>'amount')::numeric ELSE 0 END), 0)::float8 AS "successfulAmount"
+  ` : Prisma.empty;
+
   const [rows, totals] = await prisma.$transaction([
     prisma.$queryRaw<RecordRow[]>`
       SELECT * FROM tod_records WHERE ${where} ${pageFilter}
       ORDER BY created_at ${direction}, id ${direction} LIMIT ${limit}
     `,
-    prisma.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM tod_records WHERE ${where}`,
+    prisma.$queryRaw<{ total: number; successfulCount?: number; successfulAmount?: number }[]>`
+      SELECT count(*)::int AS total ${paymentTotals} FROM tod_records WHERE ${where}
+    `,
   ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
-  return { documents: rows.map(mapRecord), total: totals[0].total };
+  return { documents: rows.map(mapRecord), ...totals[0] };
 }
 
 export async function findRecordForUpdate(collection: Collection, id: string) {

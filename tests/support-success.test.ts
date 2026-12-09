@@ -27,7 +27,8 @@ test("a checkout return reference triggers checking but is not proof of success"
   assert.match(html, /Checking final confirmation/);
   assert.equal(html.includes("Contribution confirmed"), false);
   assert.equal(html.includes("Thank you for supporting"), false);
-  assert.equal(html.includes("pay_123"), false);
+  assert.match(html, /Payment reference/);
+  assert.match(html, /<code[^>]*>pay_123<\/code>/);
   assert.equal(html.includes("order_123"), false);
   assert.equal(html.includes("Payment verified"), false);
 });

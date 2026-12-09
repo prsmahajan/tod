@@ -11,46 +11,46 @@ export default function ContributionsPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'one-time' | 'subscription'>('all');
+  const [summary, setSummary] = useState({ total: 0, successfulAmount: 0, successfulCount: 0 });
+  const [cursor, setCursor] = useState<string | undefined>();
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    async function fetchTransactions() {
-      if (!user?.email) return;
+    const email = user?.email;
+    if (!email) return;
+    let current = true;
+
+    const fetchTransactions = async () => {
+      setLoading(true);
+      setError(false);
+      const queries = [Query.equal('userEmail', email), Query.orderDesc('$createdAt')];
+      if (filter !== 'all') queries.push(Query.equal('type', filter));
+      if (cursor) queries.push(Query.cursorAfter(cursor));
 
       try {
-        const queries = [
-          // Query by email since transactions are recorded with userEmail from webhooks
-          Query.equal('userEmail', user.email),
-          Query.orderDesc('$createdAt'),
-        ];
-
-        if (filter !== 'all') {
-          queries.push(Query.equal('type', filter));
-        }
-
-        const response = await databases.listDocuments(
-          DATABASE_ID,
-          COLLECTIONS.TRANSACTIONS,
-          queries
-        );
-
-        setTransactions(response.documents as unknown as Transaction[]);
-      } catch (error) {
-        console.error('Error fetching transactions:', error);
+        const response = await databases.listDocuments(DATABASE_ID, COLLECTIONS.TRANSACTIONS, queries);
+        if (!current) return;
+        setTransactions(previous => cursor
+          ? [...previous, ...response.documents.filter((item: Transaction) => !previous.some(row => row.$id === item.$id))]
+          : response.documents);
+        setSummary({
+          total: response.total,
+          successfulAmount: response.successfulAmount,
+          successfulCount: response.successfulCount,
+        });
+      } catch {
+        if (current) setError(true);
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
-    }
+    };
 
-    fetchTransactions();
-  }, [user?.email, filter]);
+    void fetchTransactions();
+    return () => { current = false; };
+  }, [user?.email, filter, cursor, attempt]);
 
-  const totalContributed = transactions
-    .filter((t) => t.status === 'success')
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const successfulTransactions = transactions.filter((t) => t.status === 'success').length;
-
-  if (loading) {
+  if (loading && !cursor) {
     return (
       <div className="flex items-center justify-center h-64">
         <p className="text-[var(--color-text-secondary)]">Loading transactions...</p>
@@ -68,25 +68,18 @@ export default function ContributionsPage() {
       </p>
 
       {/* Summary Cards */}
-      <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg p-6">
           <p className="text-xs text-[var(--color-text-secondary)] uppercase tracking-wider">Total Contributed</p>
           <p className="mt-2 font-heading text-3xl font-bold text-[var(--color-text-primary)]">
-            ₹{totalContributed.toLocaleString()}
+            {error && !cursor ? 'Unavailable' : `₹${summary.successfulAmount.toLocaleString('en-IN')}`}
           </p>
         </div>
         <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg p-6">
           <p className="text-xs text-[var(--color-text-secondary)] uppercase tracking-wider">Successful Payments</p>
           <p className="mt-2 font-heading text-3xl font-bold text-[var(--color-text-primary)]">
-            {successfulTransactions}
+            {error && !cursor ? 'Unavailable' : summary.successfulCount}
           </p>
-        </div>
-        <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg p-6">
-          <p className="text-xs text-[var(--color-text-secondary)] uppercase tracking-wider">Animals Helped</p>
-          <p className="mt-2 font-heading text-3xl font-bold text-[var(--color-text-primary)]">
-            ~{Math.floor(totalContributed / 30)}
-          </p>
-          <p className="text-xs text-[var(--color-text-secondary)]">Estimated</p>
         </div>
       </div>
 
@@ -95,7 +88,13 @@ export default function ContributionsPage() {
         {(['all', 'one-time', 'subscription'] as const).map((f) => (
           <button
             key={f}
-            onClick={() => setFilter(f)}
+            onClick={() => {
+              if (filter === f) return;
+              setLoading(true);
+              setCursor(undefined);
+              setTransactions([]);
+              setFilter(f);
+            }}
             className={`px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
               filter === f
                 ? 'bg-[var(--color-text-primary)] text-[var(--color-bg)]'
@@ -106,6 +105,13 @@ export default function ContributionsPage() {
           </button>
         ))}
       </div>
+
+      {error && (
+        <div role="alert" className="mt-6 text-sm">
+          Could not load contribution records.{' '}
+          <button type="button" onClick={() => setAttempt(current => current + 1)} className="underline">Try again</button>
+        </div>
+      )}
 
       {/* Transactions List */}
       <div className="mt-6 space-y-3">
@@ -184,7 +190,7 @@ export default function ContributionsPage() {
               </div>
             </div>
           ))
-        ) : (
+        ) : !error && (
           <div className="text-center py-12 bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg">
             <svg className="w-12 h-12 mx-auto text-[var(--color-text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -196,6 +202,16 @@ export default function ContributionsPage() {
           </div>
         )}
       </div>
+      {!error && transactions.length > 0 && transactions.length < summary.total && (
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => setCursor(transactions[transactions.length - 1].$id)}
+          className="mt-6 min-h-11 rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm"
+        >
+          {loading ? 'Loading…' : 'Load older contributions'}
+        </button>
+      )}
     </div>
   );
 }

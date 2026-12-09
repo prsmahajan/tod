@@ -36,6 +36,13 @@ export default async function SupportSuccessPage({ searchParams }: SupportSucces
       <section className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-card-bg)] p-8 text-center sm:p-12">
         <SupportStatus mode={mode} reference={reference} />
 
+        {reference && (
+          <p className="mt-6 break-all text-sm text-[var(--color-text-secondary)]">
+            {mode === "subscription" ? "Subscription reference" : "Payment reference"}{" "}
+            <code className="font-mono text-[var(--color-text-primary)]">{reference}</code>
+          </p>
+        )}
+
         {mode === "subscription" && (
           <p className="mx-auto mt-8 max-w-xl text-sm text-[var(--color-text-secondary)]">
             To cancel without a TOD account, email{" "}
