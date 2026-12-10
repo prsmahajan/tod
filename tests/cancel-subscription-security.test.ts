@@ -19,5 +19,5 @@ test("public cancellation rejects an ID-only hostile request", async () => {
 
   assert.notEqual(response.status, 200);
   assert.equal(body.success, undefined);
-  assert.match(body.error, /account@theopendraft\.com/);
+  assert.match(body.error, /hi@theopendraft\.com/);
 });

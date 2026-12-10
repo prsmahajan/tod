@@ -1,6 +1,8 @@
 import LoadingSpinner from '@/components/LoadingSpinner';
 import React from "react";
-import FeedingRecordCard, { type FeaturedPhoto } from "@/components/impact/FeedingRecordCard";
+import { type FeaturedPhoto } from "@/components/impact/FeedingRecordCard";
+
+import FeedingMarquee from "./FeedingMarquee";
 
 export type RecordsStatus = "loading" | "ready" | "error";
 
@@ -44,11 +46,7 @@ export default function FeedingRecordsDisplay({
       )}
 
       {status === "ready" && records.length > 0 && (
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-          {records.map((record) => (
-            <FeedingRecordCard key={record.id} record={record} />
-          ))}
-        </div>
+        <FeedingMarquee records={records} />
       )}
     </div>
   );

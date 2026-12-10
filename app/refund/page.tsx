@@ -57,7 +57,7 @@ const RefundPage: React.FC = () => {
           <AnimatedSection>
             <h2 className="font-heading text-2xl font-bold text-[var(--color-text-primary)]">3. Payment Processing Errors</h2>
             <p className="mt-4">
-              In the rare event of a technical error where you are charged multiple times for a single transaction, or charged an incorrect amount due to a system malfunction, please contact us immediately at <a href="mailto:account@theopendraft.com" className="text-[var(--color-accent)] hover:underline">account@theopendraft.com</a> with proof of the error (e.g., bank statement, transaction receipt).
+              In the rare event of a technical error where you are charged multiple times for a single transaction, or charged an incorrect amount due to a system malfunction, please contact us immediately at <a href="mailto:hi@theopendraft.com" className="text-[var(--color-accent)] hover:underline">hi@theopendraft.com</a> with proof of the error (e.g., bank statement, transaction receipt).
             </p>
             <p className="mt-3">
               We will investigate genuine technical errors on a case-by-case basis. However, refunds will only be considered for verified system errors, not for changes of mind or buyer's remorse.
@@ -81,7 +81,7 @@ const RefundPage: React.FC = () => {
             </p>
             <ul className="mt-3 space-y-2 list-disc list-inside">
               <li>Contact your bank or payment provider immediately to report the fraud</li>
-              <li>Notify us at <a href="mailto:account@theopendraft.com" className="text-[var(--color-accent)] hover:underline">account@theopendraft.com</a> with details of the fraudulent transaction</li>
+              <li>Notify us at <a href="mailto:hi@theopendraft.com" className="text-[var(--color-accent)] hover:underline">hi@theopendraft.com</a> with details of the fraudulent transaction</li>
               <li>Provide any documentation requested by us or your payment provider</li>
             </ul>
             <p className="mt-3">
@@ -117,8 +117,8 @@ const RefundPage: React.FC = () => {
               If you have questions about this Refund Policy or believe you have encountered a legitimate technical error, please contact us:
             </p>
             <div className="mt-3 space-y-1">
-              <p><strong className="text-[var(--color-text-primary)]">Email:</strong> <a href="mailto:account@theopendraft.com" className="text-[var(--color-accent)] hover:underline">account@theopendraft.com</a></p>
-              <p><strong className="text-[var(--color-text-primary)]">WhatsApp:</strong> <a href="https://wa.me/916307166266" className="text-[var(--color-accent)] hover:underline">+91 6307166266</a> (WhatsApp only)</p>
+              <p><strong className="text-[var(--color-text-primary)]">Email:</strong> <a href="mailto:hi@theopendraft.com" className="text-[var(--color-accent)] hover:underline">hi@theopendraft.com</a></p>
+              <p><strong className="text-[var(--color-text-primary)]">WhatsApp:</strong> <a href="https://wa.me/919185006266" className="text-[var(--color-accent)] hover:underline">+91 9185006266</a> (WhatsApp only)</p>
             </div>
             <p className="mt-4 text-sm">
               Please include your transaction ID, date of transaction, and a clear description of the issue. We will respond within 48-72 hours.

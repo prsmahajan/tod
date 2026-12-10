@@ -9,7 +9,7 @@ test("homepage leads with animal feeding and the approved donation journey", () 
 
   const expectedOrder = [
     "Help Feed Stray Animals",
-    "Community-funded impact",
+    "This month’s donations",
     "Latest Feeding Records",
     "From donation to feeding proof",
     "Ten months of personally funded feeding",
@@ -50,11 +50,11 @@ test("homepage has no technology funnel, waitlist, invented allocation, or decor
   }
 });
 
-test("homepage pauses money-derived metrics while keeping genuine feeding evidence", () => {
+test("homepage shows the verified donation scope and genuine feeding evidence", () => {
   const html = renderToStaticMarkup(React.createElement(HomePage));
 
-  assert.match(html, /Contribution totals are under verification/);
-  assert.match(html, /historical payment currencies/i);
+  assert.match(html, /Loading monthly contributions/);
+  assert.match(html, /verified INR donations/i);
   assert.match(html, /Latest Feeding Records/);
   assert.equal(html.includes("Confirmed Raised"), false);
   assert.equal(html.includes("Estimated Meals Funded"), false);

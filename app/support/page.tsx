@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/neon/auth';
 import Script from 'next/script';
 import { DONATION_AMOUNTS_INR, getDonationAmount } from '@/lib/donations/public-rules';
 import { isSafeSupportReference } from '@/lib/razorpay/public-status';
+import { SITE_URL } from "@/lib/site-url";
 import { toast } from 'sonner';
 import { getPlanDetails } from '@/lib/razorpay/plans';
 import {
@@ -41,6 +42,8 @@ interface SupportCardProps {
   paymentMode: PaymentMode;
 }
 
+const checkoutButton = 'inline-flex h-12 w-44 max-w-full items-center justify-center rounded-lg border px-2 text-sm font-medium leading-tight transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+
 const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description, popular, onSupport, pendingPlan, paymentMode }) => {
   const [displayAmount, setDisplayAmount] = React.useState(amount);
   const [isAnimating, setIsAnimating] = React.useState(false);
@@ -63,7 +66,7 @@ const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description
   };
 
   return (
-    <div className={`border rounded-lg p-8 text-center transition-all duration-300 relative ${popular ? 'border-[var(--color-accent)] scale-105 bg-[var(--color-card-bg)]' : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:bg-[var(--color-card-bg)] hover:border-[var(--color-text-secondary)]'}`}>
+    <div className={`flex flex-col items-center rounded-lg border p-5 text-center transition-colors md:p-4 lg:p-8 ${popular ? 'border-[var(--color-accent)] bg-[var(--color-card-bg)]' : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:bg-[var(--color-card-bg)] hover:border-[var(--color-text-secondary)]'}`}>
       <p className="text-xs uppercase tracking-widest text-[var(--color-text-secondary)] mb-2">{planLabels[planType]}</p>
       <p className={`font-heading text-5xl font-extrabold text-[var(--color-text-primary)] transition-opacity duration-300 ${isAnimating ? 'opacity-0' : 'opacity-100'}`}>
         ₹{displayAmount}
@@ -71,7 +74,7 @@ const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description
       {paymentMode === 'subscribe' && (
         <p className="text-xs text-[var(--color-text-secondary)] mt-1">per cycle (auto-debit)</p>
       )}
-      <p className="mt-4 text-sm text-[var(--color-text-secondary)]">{description}</p>
+      <p className="mt-4 flex-1 text-sm text-[var(--color-text-secondary)]">{description}</p>
       <button
         onClick={() => {
           const selection = getSupportCardSelection({
@@ -83,7 +86,7 @@ const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description
         }}
         disabled={pendingPlan !== null}
         aria-busy={pendingPlan === planType}
-        className={`mt-6 w-full px-6 py-3 font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${popular ? 'bg-[var(--color-text-primary)] text-[var(--color-bg)] hover:opacity-90' : 'bg-transparent border border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-text-primary)] hover:text-[var(--color-bg)]'}`}
+        className={`${checkoutButton} mt-6 cursor-pointer ${popular ? 'border-transparent bg-[var(--color-text-primary)] text-[var(--color-bg)] hover:opacity-90' : 'bg-transparent border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-text-primary)] hover:text-[var(--color-bg)]'}`}
       >
         {pendingPlan === planType ? <Spinner label="Opening checkout" /> : paymentMode === 'subscribe' ? 'Start recurring support' : 'Donate'}
       </button>
@@ -163,6 +166,7 @@ const SupportPage: React.FC = () => {
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'The Open Draft',
+        image: SITE_URL + '/images/logo-dark.png',
         description: `One-time Support - ₹${serverSelection.amount}`,
         order_id: orderData.orderId,
         prefill: {
@@ -256,6 +260,7 @@ const SupportPage: React.FC = () => {
         key: subscriptionData.keyId,
         subscription_id: subscriptionData.subscriptionId,
         name: 'The Open Draft',
+        image: SITE_URL + '/images/logo-dark.png',
         description: `${serverSelection.planType.charAt(0).toUpperCase() + serverSelection.planType.slice(1)} ${subscriptionData.billingCycle.charAt(0).toUpperCase() + subscriptionData.billingCycle.slice(1)} Subscription - ₹${serverSelection.amount}/${subscriptionData.billingCycle === 'weekly' ? 'week' : 'month'}`,
         prefill: {
           name: user?.name || '',
@@ -328,7 +333,7 @@ const SupportPage: React.FC = () => {
           <header className="text-center max-w-3xl mx-auto">
             <h1 className="font-heading text-4xl md:text-6xl font-extrabold text-[var(--color-text-primary)]">Support Stray Animal Feeding</h1>
             <p className="mt-4 text-lg text-[var(--color-text-secondary)]">
-              Give once or set up recurring support in Indian rupees (INR). A TOD account is not required. Approved feeding records remain public while contribution totals are paused for historical currency verification.
+              Give once or set up recurring support in Indian rupees (INR). You can contribute as a guest.
             </p>
           </header>
         </AnimatedSection>
@@ -435,8 +440,8 @@ const SupportPage: React.FC = () => {
               <p id="custom-amount-help" className="mt-2 text-sm text-[var(--color-text-secondary)]">
                 Enter a whole rupee amount from ₹50 to ₹1,00,000.
               </p>
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                <div className="min-w-0 flex-1">
+              <div className="mt-4 flex flex-col items-center gap-3">
+                <div className="w-full min-w-0">
                   <input
                     id="custom-amount"
                     type="number"
@@ -466,7 +471,7 @@ const SupportPage: React.FC = () => {
                   type="submit"
                   disabled={isProcessing}
                   aria-busy={pendingPlan === 'custom'}
-                  className="min-h-11 whitespace-nowrap rounded-lg bg-[var(--color-text-primary)] px-6 py-3 font-medium text-[var(--color-bg)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  className={`${checkoutButton} border-transparent bg-[var(--color-text-primary)] text-[var(--color-bg)] hover:opacity-90`}
                 >
                   {pendingPlan === 'custom' ? <Spinner label="Opening checkout" /> : 'Donate amount'}
                 </button>
@@ -477,9 +482,9 @@ const SupportPage: React.FC = () => {
 
         <AnimatedSection>
           <div className="mt-16 text-center max-w-2xl mx-auto">
-            <h3 className="font-heading text-xl font-bold text-[var(--color-text-primary)]">What is published today</h3>
+            <h3 className="font-heading text-xl font-bold text-[var(--color-text-primary)]">See your support alongside the community’s</h3>
             <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-              TOD publishes approved feeding records. Public contribution totals are paused while historical payment currencies are verified. Verified expense reconciliation is being prepared and will not be presented as complete before the records are ready.
+              Browse photos from feeding rounds and see the total people gave each month through verified INR payments.
             </p>
             <a
               href="/impact#transparency"
@@ -489,11 +494,11 @@ const SupportPage: React.FC = () => {
             </a>
             {paymentMode === 'subscribe' && (
               <div className="mt-4 text-xs text-[var(--color-text-secondary)]">
-                <p>You can cancel recurring support without a TOD account.</p>
+                <p>You can cancel recurring support without an account.</p>
                 <p className="mt-1">
                   Email{' '}
-                  <a href="mailto:account@theopendraft.com" className="font-medium text-[var(--color-text-primary)] hover:underline">
-                    account@theopendraft.com
+                  <a href="mailto:hi@theopendraft.com" className="font-medium text-[var(--color-text-primary)] hover:underline">
+                    hi@theopendraft.com
                   </a>{' '}
                   from the email used at Razorpay checkout and include the subscription ID shown after checkout.
                 </p>

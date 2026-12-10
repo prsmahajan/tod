@@ -3,7 +3,7 @@ import { Metadata } from "next"
 export const metadata: Metadata = {
   alternates: { canonical: "/mission" },
   title: "Our Story - Ten Months of Stray Animal Feeding",
-  description: "The confirmed story behind ten months of personally funded stray animal feeding, plus what TOD publishes today and what is still being prepared.",
+  description: "How ten months of personally funded stray animal feeding led to tod; and how you can follow the rounds or help keep them going.",
 }
 
 export default function MissionLayout({

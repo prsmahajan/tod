@@ -32,10 +32,10 @@ const ContactPage: React.FC = () => {
                   For general inquiries, support, and feedback
                 </p>
                 <a
-                  href="mailto:account@theopendraft.com"
+                  href="mailto:hi@theopendraft.com"
                   className="text-[var(--color-accent)] hover:underline font-medium"
                 >
-                  account@theopendraft.com
+                  hi@theopendraft.com
                 </a>
                 <p className="mt-4 text-xs text-[var(--color-text-secondary)]">
                   Response time: Within 24-48 hours
@@ -54,12 +54,12 @@ const ContactPage: React.FC = () => {
                   For quick questions and urgent support
                 </p>
                 <a
-                  href="https://wa.me/916307166266"
+                  href="https://wa.me/919185006266"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[var(--color-accent)] hover:underline font-medium"
                 >
-                  +91 6307166266
+                  +91 9185006266
                 </a>
                 <p className="mt-4 text-xs text-[var(--color-text-secondary)]">
                   WhatsApp only • Available 9 AM - 6 PM IST
@@ -106,7 +106,7 @@ const ContactPage: React.FC = () => {
                     I have an issue with my donation. What should I do?
                   </h3>
                   <p className="text-[var(--color-text-secondary)] text-sm">
-                    For donation-related inquiries, please email <a href="mailto:account@theopendraft.com" className="text-[var(--color-accent)] hover:underline">account@theopendraft.com</a> with your transaction ID, date, and a description of the issue. We'll investigate and respond as soon as possible.
+                    For donation-related inquiries, please email <a href="mailto:hi@theopendraft.com" className="text-[var(--color-accent)] hover:underline">hi@theopendraft.com</a> with your transaction ID, date, and a description of the issue. We'll investigate and respond as soon as possible.
                   </p>
                 </div>
 

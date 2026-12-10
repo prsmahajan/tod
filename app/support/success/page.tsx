@@ -47,8 +47,8 @@ export default async function SupportSuccessPage({ searchParams }: SupportSucces
             sign in with your checkout email
           </Link>
           . For help by email, contact{" "}
-          <a href="mailto:account@theopendraft.com" className="font-medium text-[var(--color-text-primary)] hover:underline">
-            account@theopendraft.com
+          <a href="mailto:hi@theopendraft.com" className="font-medium text-[var(--color-text-primary)] hover:underline">
+            hi@theopendraft.com
           </a>{" "}
           from the email used at Razorpay checkout and include the subscription reference.
         </p>

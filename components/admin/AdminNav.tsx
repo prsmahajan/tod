@@ -87,7 +87,7 @@ export function AdminNav() {
         <Link href="/admin" className="flex items-center gap-3 group">
           <img
             src="/images/logo-dark.png"
-            alt="TOD"
+            alt="tod;"
             className="w-9 h-9 rounded-lg"
           />
           <div className="flex flex-col">

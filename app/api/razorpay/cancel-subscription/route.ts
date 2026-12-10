@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-const CANCELLATION_CONTACT = "account@theopendraft.com";
+const CANCELLATION_CONTACT = "hi@theopendraft.com";
 
 /**
  * Public cancellation is intentionally disabled for this release.

@@ -142,8 +142,8 @@ export default function UnsubscribePage() {
         <div className="mt-8 pt-6 border-t">
           <p className="text-xs text-gray-500 text-center">
             If you continue to receive emails after unsubscribing, please contact us at{" "}
-            <a href="mailto:hello@theopendraft.com" className="text-blue-600 hover:underline">
-              hello@theopendraft.com
+            <a href="mailto:hi@theopendraft.com" className="text-blue-600 hover:underline">
+              hi@theopendraft.com
             </a>
           </p>
         </div>

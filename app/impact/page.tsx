@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import CommunityStats from "@/components/CommunityStats";
+import { Spinner } from "@/components/ui/spinner";
 import Footer from "@/components/Footer";
 import {
   normalizeFeaturedRecords,
@@ -17,26 +18,47 @@ export default function ImpactPage() {
   const [records, setRecords] = useState<FeaturedPhoto[]>([]);
   const [status, setStatus] = useState<RecordsStatus>("loading");
 
-  useEffect(() => {
+  const [nextCursor, setNextCursor] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const galleryRequest = useRef<AbortController | null>(null);
+
+  async function loadRecords(cursor = "") {
+    galleryRequest.current?.abort();
     const controller = new AbortController();
+    galleryRequest.current = controller;
+    setLoadError(false);
+    if (cursor) setLoadingMore(true);
+    else setStatus("loading");
 
-    async function loadRecords() {
-      try {
-        const response = await fetch("/api/photos/featured", { signal: controller.signal });
-        if (!response.ok) throw new Error("Featured records request failed");
+    try {
+      const query = cursor ? `?after=${encodeURIComponent(cursor)}` : "";
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]);
+      const response = await fetch(`/api/photos/featured${query}`, { signal });
+      if (!response.ok) throw new Error("Feeding records request failed");
+      const payload = await response.json();
+      if (controller.signal.aborted) return;
 
-        const payload: unknown = await response.json();
-        setRecords(normalizeFeaturedRecords(payload));
-        setStatus("ready");
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        console.error("Error fetching featured feeding records:", error);
-        setStatus("error");
-      }
+      const photos = normalizeFeaturedRecords(payload);
+      setRecords(previous => {
+        if (!cursor) return photos;
+        const urls = new Set(previous.map(record => record.imageUrl));
+        return [...previous, ...photos.filter(photo => !urls.has(photo.imageUrl))];
+      });
+      setNextCursor(typeof payload.nextCursor === "string" ? payload.nextCursor : "");
+      setStatus("ready");
+    } catch {
+      if (controller.signal.aborted) return;
+      if (cursor) setLoadError(true);
+      else setStatus("error");
+    } finally {
+      if (!controller.signal.aborted) setLoadingMore(false);
     }
+  }
 
-    loadRecords();
-    return () => controller.abort();
+  useEffect(() => {
+    void loadRecords();
+    return () => galleryRequest.current?.abort();
   }, []);
 
   useEffect(() => {
@@ -58,17 +80,17 @@ export default function ImpactPage() {
               Feeding Records and Support
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[var(--color-text-secondary)] md:text-xl">
-              See approved feeding updates and the current status of public financial reporting in one clear place.
+              See how much people gave and browse the feeding photos shared by the community.
             </p>
           </header>
 
           <section className="mt-20">
             <div className="max-w-2xl">
               <h2 className="font-heading text-3xl font-extrabold tracking-[-0.02em] text-[var(--color-text-primary)] md:text-4xl">
-                Public reporting status
+                Monthly donations
               </h2>
               <p className="mt-4 leading-relaxed text-[var(--color-text-secondary)]">
-                Contribution totals are under verification while historical payment currencies are checked.
+                Choose a month and year to see the total from verified INR payments. One-time donations and collected recurring payments are counted.
               </p>
             </div>
             <CommunityStats className="mt-10" />
@@ -80,11 +102,19 @@ export default function ImpactPage() {
                 Verified feeding records
               </h2>
               <p className="mt-4 leading-relaxed text-[var(--color-text-secondary)]">
-                Only approved uploads with a feeding date and genuine photograph appear here.
+                These photos come from people who went out to feed stray animals. Each update is reviewed before it appears here.
               </p>
             </div>
             <div className="mt-10">
               <FeedingRecordsDisplay status={status} records={records} />
+              {loadError && <p role="alert" className="mt-4 text-sm">More photos could not be loaded. Please try again.</p>}
+              {(nextCursor || status === "error") && (
+                <button type="button" disabled={loadingMore}
+                  onClick={() => void loadRecords(nextCursor)}
+                  className="mt-5 inline-flex min-h-11 min-w-40 items-center justify-center rounded-full border border-[var(--color-border)] px-5 text-sm font-medium disabled:opacity-60">
+                  {loadingMore ? <Spinner label="Loading more feeding photos" /> : status === "error" ? "Try again" : "Show more photos"}
+                </button>
+              )}
             </div>
           </section>
 

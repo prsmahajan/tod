@@ -13,7 +13,7 @@ export interface FeaturedFeedingPhoto {
 }
 
 export interface FeaturedFeedingDependencies {
-  loadDocuments: () => Promise<unknown[]>;
+  loadDocuments: () => Promise<unknown[] | { documents: unknown[]; nextCursor?: string }>;
   getImageUrl: (imageId: string) => string;
 }
 
@@ -24,8 +24,8 @@ function isNonEmptyString(value: unknown): value is string {
 function toFeaturedFeedingPhoto(
   value: unknown,
   getImageUrl: (imageId: string) => string,
-): FeaturedFeedingPhoto | null {
-  if (!value || typeof value !== "object") return null;
+): FeaturedFeedingPhoto[] {
+  if (!value || typeof value !== "object") return [];
 
   const document = value as Record<string, unknown>;
   const imageIds = document.imageIds;
@@ -33,26 +33,23 @@ function toFeaturedFeedingPhoto(
 
   if (
     !Array.isArray(imageIds)
-    || !isNonEmptyString(imageIds[0])
     || !isNonEmptyString(document.$id)
-    || !isNonEmptyString(document.description)
     || !isNonEmptyString(document.userName)
     || feedDate === null
   ) {
-    return null;
+    return [];
   }
 
-  const photo: FeaturedFeedingPhoto = {
-    id: document.$id.trim(),
-    imageUrl: getImageUrl(imageIds[0]),
-    description: document.description.trim(),
+  const recordId = document.$id.trim();
+  const details: Omit<FeaturedFeedingPhoto, "id" | "imageUrl"> = {
+    description: isNonEmptyString(document.description) ? document.description.trim() : "Photo from a verified feeding update.",
     userName: document.userName.trim(),
     feedDate,
     source: "user",
   };
 
   if (isNonEmptyString(document.location)) {
-    photo.location = document.location.trim();
+    details.location = document.location.trim();
   }
 
   if (
@@ -60,10 +57,14 @@ function toFeaturedFeedingPhoto(
     && Number.isInteger(document.animalCount)
     && document.animalCount > 0
   ) {
-    photo.animalCount = document.animalCount;
+    details.animalCount = document.animalCount;
   }
 
-  return photo;
+  return imageIds.flatMap((id, index) => isNonEmptyString(id) ? [{
+    ...details,
+    id: index === 0 ? recordId : `${recordId}:${index}`,
+    imageUrl: getImageUrl(id.trim()),
+  }] : []);
 }
 
 export async function createFeaturedFeedingResponse(
@@ -72,18 +73,15 @@ export async function createFeaturedFeedingResponse(
 ): Promise<Response> {
   return respondWithPublicData(
     async () => {
-      const documents = await dependencies.loadDocuments();
-      const photos = documents
-        .map((document) => toFeaturedFeedingPhoto(document, dependencies.getImageUrl))
-        .filter((photo): photo is FeaturedFeedingPhoto => photo !== null)
-        .reduce<FeaturedFeedingPhoto[]>((uniquePhotos, photo) => {
-          if (!uniquePhotos.some((existing) => existing.imageUrl === photo.imageUrl)) {
-            uniquePhotos.push(photo);
-          }
-          return uniquePhotos;
-        }, []);
-
-      return { photos };
+      const page = await dependencies.loadDocuments();
+      const { documents, nextCursor } = Array.isArray(page) ? { documents: page, nextCursor: undefined } : page;
+      const unique = new Map<string, FeaturedFeedingPhoto>();
+      for (const document of documents) {
+        for (const photo of toFeaturedFeedingPhoto(document, dependencies.getImageUrl)) {
+          if (!unique.has(photo.imageUrl)) unique.set(photo.imageUrl, photo);
+        }
+      }
+      return { photos: Array.from(unique.values()), nextCursor };
     },
     "Featured feeding records are unavailable right now.",
     onError,

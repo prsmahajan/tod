@@ -157,7 +157,7 @@ export function SupportStatusDisplay({ mode, status, children }: SupportStatusDi
         We could not confirm this contribution yet.
       </h1>
       <p className="mx-auto mt-4 max-w-xl text-[var(--color-text-secondary)]">
-        If you completed checkout, email account@theopendraft.com from the address used with Razorpay and include the payment or subscription reference.
+        If you completed checkout, email hi@theopendraft.com from the address used with Razorpay and include the payment or subscription reference.
       </p>
     </div>
   );

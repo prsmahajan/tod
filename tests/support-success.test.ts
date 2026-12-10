@@ -11,7 +11,7 @@ test("direct success-page visits stay neutral and give a clear recovery path", a
   const html = renderToStaticMarkup(page);
 
   assert.match(html, /We could not confirm this contribution yet/);
-  assert.match(html, /account@theopendraft\.com/);
+  assert.match(html, /hi@theopendraft\.com/);
   assert.equal(html.includes("Contribution confirmed"), false);
   assert.equal(html.includes("Thank you for your support"), false);
   assert.equal(html.includes("Payment verified"), false);

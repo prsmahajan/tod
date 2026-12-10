@@ -74,14 +74,18 @@ function formatFeedDate(feedDate: string): string {
 }
 
 export default function FeedingRecordCard({ record }: { record: FeaturedPhoto }) {
+  const optimized = record.imageUrl.startsWith("/api/photos/feeding-image/");
   return (
-    <article className="overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-card-bg)]">
+    <article className="h-full overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-card-bg)]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={record.imageUrl}
+        srcSet={optimized ? `${record.imageUrl}?w=480 480w, ${record.imageUrl}?w=960 960w` : undefined}
+        sizes={optimized ? "(max-width: 400px) 82vw, 328px" : undefined}
         alt={record.description}
         className="aspect-[4/3] w-full object-cover"
         loading="lazy"
+        decoding="async"
       />
       <div className="p-6 md:p-8">
         <time

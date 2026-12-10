@@ -1,80 +1,50 @@
-"use client";
-
+import React from "react";
 import Link from "next/link";
-import AnimatedSection from "@/components/AnimatedSection";
 import Footer from "@/components/Footer";
 
 export default function MissionPage() {
   return (
     <>
       <div className="container mx-auto px-4 pb-16 pt-32 sm:px-6 lg:px-8">
-        <header className="mx-auto max-w-3xl">
-          <h1 className="font-heading text-4xl font-extrabold leading-10 tracking-[-0.02em] text-[var(--color-text-primary)] md:text-6xl md:leading-[60px]">
-            Ten months of personally funded feeding
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[var(--color-text-secondary)] md:text-xl">
-            The founder personally funded stray animal feeding for ten months. TOD now gives other people a simple way to contribute and see genuine feeding updates as they are published.
-          </p>
-        </header>
+        <div className="mx-auto max-w-4xl">
+          <header className="max-w-3xl">
+            <h1 className="font-heading text-4xl font-extrabold leading-tight tracking-tight md:text-6xl">
+              It started with feeding stray animals
+            </h1>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[var(--color-text-secondary)] md:text-xl">
+              For ten months, our founder paid for feeding stray animals out of pocket. That’s the work tod; grew out of, and it’s still what we’re here to do.
+            </p>
+          </header>
 
-        <div className="mx-auto mt-20 max-w-4xl space-y-20">
-          <AnimatedSection>
+          <div className="mt-14 grid gap-8 border-t border-[var(--color-border)] pt-8 md:grid-cols-2 md:gap-14">
             <section>
-              <h2 className="font-heading text-3xl font-bold tracking-[-0.02em] text-[var(--color-text-primary)]">
-                Why TOD exists
-              </h2>
-              <p className="mt-4 max-w-2xl leading-relaxed text-[var(--color-text-secondary)]">
-                This initiative began with direct, personal feeding work. The first public release stays focused on that work: accepting contributions for feeding and publishing approved, dated records when genuine evidence is ready.
+              <h2 className="font-heading text-2xl font-bold tracking-tight">Why we opened it up</h2>
+              <p className="mt-3 leading-relaxed text-[var(--color-text-secondary)]">
+                Feeding is something we want to keep doing regularly. If you’d like to help, you can contribute toward food for future rounds. You can give once, give regularly, or follow along and decide later.
               </p>
             </section>
-          </AnimatedSection>
-
-          <AnimatedSection>
-            <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card-bg)] p-6 sm:p-8">
-              <h2 className="font-heading text-3xl font-bold tracking-[-0.02em] text-[var(--color-text-primary)]">
-                What is available today
-              </h2>
-              <div className="mt-6 grid gap-6 md:grid-cols-2">
-                <div>
-                  <h3 className="font-heading text-xl font-bold text-[var(--color-text-primary)]">Public reporting status</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                    Public amount and meal estimates are paused while historical payment currencies are verified. No zero or mixed-currency total is shown in their place.
-                  </p>
-                </div>
-                <div>
-                  <h3 className="font-heading text-xl font-bold text-[var(--color-text-primary)]">Approved feeding updates</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                    Genuine dated photographs and the available factual details are published after approval. Missing records stay honestly empty.
-                  </p>
-                </div>
-              </div>
-            </section>
-          </AnimatedSection>
-
-          <AnimatedSection>
             <section>
-              <h2 className="font-heading text-3xl font-bold tracking-[-0.02em] text-[var(--color-text-primary)]">
-                Current limitation
-              </h2>
-              <p className="mt-4 max-w-2xl leading-relaxed text-[var(--color-text-secondary)]">
-                Verified expense reconciliation is being prepared. Until those records are ready, TOD does not claim a complete public expense ledger or connect a specific contribution to a specific feeding outcome.
+              <h2 className="font-heading text-2xl font-bold tracking-tight">How you can follow along</h2>
+              <p className="mt-3 leading-relaxed text-[var(--color-text-secondary)]">
+                People who feed stray animals can share dated photos from their rounds. We review each upload before publishing it. The impact page also shows verified donations by month while we get the expense records ready to share.
               </p>
-              <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-                <Link
-                  href="/impact"
-                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--color-text-primary)] px-8 py-3 font-medium text-[var(--color-bg)] hover:opacity-90"
-                >
-                  See Feeding Updates
-                </Link>
-                <Link
-                  href="/support"
-                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--color-border)] px-8 py-3 font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-text-primary)] hover:text-[var(--color-bg)]"
-                >
-                  Donate
-                </Link>
-              </div>
             </section>
-          </AnimatedSection>
+          </div>
+
+          <section className="mt-14 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card-bg)] p-6 sm:p-9">
+            <h2 className="font-heading text-2xl font-bold tracking-tight">Help keep the next round going</h2>
+            <p className="mt-3 max-w-xl leading-relaxed text-[var(--color-text-secondary)]">
+              A contribution helps us buy food for the next rounds. If you’re new here, take a look at the feeding updates first.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/support" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--color-text-primary)] px-6 text-sm font-medium text-[var(--color-bg)] hover:opacity-90">
+                Donate
+              </Link>
+              <Link href="/impact" className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--color-border)] px-6 text-sm font-medium hover:bg-[var(--color-bg)]">
+                See feeding updates
+              </Link>
+            </div>
+          </section>
         </div>
       </div>
       <Footer />

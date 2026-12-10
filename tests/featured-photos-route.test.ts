@@ -84,3 +84,24 @@ test("the featured response keeps only complete records with real ISO feeding da
     }],
   });
 });
+
+test("each attached image appears once and the next page cursor is preserved", async () => {
+  const response = await createFeaturedFeedingResponse({
+    loadDocuments: async () => ({
+      documents: [
+        {
+          $id: "round-1", imageIds: ["one", "two", "one"],
+          userName: "Volunteer", description: "Evening round", feedDate: "2026-12-01",
+        },
+      ],
+      nextCursor: "round-1",
+    }),
+    getImageUrl: id => `/api/photos/feeding-image/${id}`,
+  });
+
+  const page = await response.json();
+  assert.equal(page.nextCursor, "round-1");
+  assert.deepEqual(page.photos.map((item: { imageUrl: string }) => item.imageUrl), [
+    "/api/photos/feeding-image/one", "/api/photos/feeding-image/two",
+  ]);
+});

@@ -10,7 +10,7 @@ test("mission and support metadata state only confirmed first-release facts", ()
 
   assert.match(mission, /ten months/);
   assert.match(mission, /personally funded/);
-  assert.match(mission, /expense reconciliation is being prepared/);
+  assert.match(mission, /expense records ready to share/);
   for (const forbidden of [
     "every contribution",
     "shelter",

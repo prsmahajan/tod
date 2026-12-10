@@ -16,7 +16,7 @@ export default function SubscriptionCancellationContact({ subscriptionId }: { su
         {subscriptionId}
       </code>
       <a
-        href={`mailto:account@theopendraft.com?subject=${subject}&body=${body}`}
+        href={`mailto:hi@theopendraft.com?subject=${subject}&body=${body}`}
         className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-card-bg)]"
       >
         Email cancellation request

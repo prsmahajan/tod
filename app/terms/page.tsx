@@ -155,8 +155,8 @@ const TermsPage: React.FC = () => {
               If you have any questions or concerns about these Terms, please contact us at:
             </p>
             <div className="mt-3 space-y-1">
-              <p><strong className="text-[var(--color-text-primary)]">Email:</strong> <a href="mailto:account@theopendraft.com" className="text-[var(--color-accent)] hover:underline">account@theopendraft.com</a></p>
-              <p><strong className="text-[var(--color-text-primary)]">WhatsApp:</strong> <a href="https://wa.me/916307166266" className="text-[var(--color-accent)] hover:underline">+91 6307166266</a></p>
+              <p><strong className="text-[var(--color-text-primary)]">Email:</strong> <a href="mailto:hi@theopendraft.com" className="text-[var(--color-accent)] hover:underline">hi@theopendraft.com</a></p>
+              <p><strong className="text-[var(--color-text-primary)]">WhatsApp:</strong> <a href="https://wa.me/919185006266" className="text-[var(--color-accent)] hover:underline">+91 9185006266</a></p>
             </div>
           </AnimatedSection>
         </div>

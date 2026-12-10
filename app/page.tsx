@@ -19,10 +19,10 @@ export default function HomePage() {
             <div className="mx-auto max-w-3xl rounded-2xl border border-[var(--color-border)] bg-[var(--color-card-bg)] p-6 md:p-8">
               <div className="mx-auto max-w-2xl text-center">
                 <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[var(--color-text-primary)] md:text-3xl">
-                  Community-funded impact
+                  This month’s donations
                 </h2>
                 <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">
-                  Public amount and meal estimates are paused while historical payment currencies are verified.
+                  See how much people have given to help keep feeding rounds going.
                 </p>
               </div>
               <CommunityStats variant="compact" className="mt-8" />
@@ -78,7 +78,7 @@ export default function HomePage() {
                 Transparency is part of the work
               </h2>
               <p className="mt-4 leading-relaxed text-[var(--color-text-secondary)]">
-                TOD publishes approved feeding uploads as genuine evidence. Public contribution totals are paused while historical payment currencies are verified, and expense reconciliation will not be presented as complete before the records are ready.
+                See what people have contributed and browse photos from feeding rounds. We’re still getting expense records ready to share.
               </p>
               <Link
                 href="/impact#transparency"

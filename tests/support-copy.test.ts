@@ -20,9 +20,7 @@ test("support page makes only evidence-backed animal feeding claims", () => {
     assert.equal(source.includes(forbidden), false, `found unsupported support-page claim: ${forbidden}`);
   }
 
-  assert.match(source, /A TOD account is not required/);
-  assert.match(source, /approved feeding records remain public while contribution totals are paused/i);
-  assert.match(source, /historical payment currencies are verified/i);
-  assert.match(source, /expense reconciliation is being prepared/i);
+  assert.match(source, /You can contribute as a guest/);
+  assert.match(source, /verified INR payments/i);
   assert.match(source, /href="\/impact#transparency"/);
 });

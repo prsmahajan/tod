@@ -7,7 +7,7 @@ export function buildRootMetadata(): Metadata {
     metadataBase: new URL(SITE_URL),
     title: {
       default: ROOT_METADATA_COPY.title,
-      template: "%s | The Open Draft (TOD)",
+      template: "%s | tod;",
     },
     description: ROOT_METADATA_COPY.description,
     keywords: [...ROOT_METADATA_COPY.keywords],
@@ -56,7 +56,7 @@ export function buildRootMetadata(): Metadata {
     alternates: {
       canonical: "./",
     },
-    icons: { icon: "/favicon.ico?v=tod-mark" },
+    icons: { icon: "/favicon.ico?v=tod-mark-2" },
     category: "nonprofit",
   };
 }

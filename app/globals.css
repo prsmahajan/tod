@@ -1,26 +1,51 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Super Smooth Scrolling */
 html {
   scroll-behavior: smooth;
+  overscroll-behavior-y: none;
 }
 
-@supports (scroll-behavior: smooth) {
-  html {
-    scroll-behavior: smooth;
+.feeding-marquee-viewport {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+}
+
+.feeding-marquee-track,
+.feeding-marquee-strip {
+  display: flex;
+  width: max-content;
+}
+
+.feeding-marquee-strip {
+  gap: 1rem;
+  padding-inline-end: 1rem;
+}
+
+.feeding-marquee-card {
+  width: min(82vw, 20.5rem);
+  scroll-snap-align: start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .feeding-marquee-viewport[data-playing="true"] { overflow: hidden; }
+  .feeding-marquee-viewport[data-playing="true"] .feeding-marquee-track {
+    animation: feeding-marquee linear infinite;
+  }
+  .feeding-marquee-viewport:hover .feeding-marquee-track,
+  .feeding-marquee-viewport:focus-within .feeding-marquee-track,
+  .feeding-marquee-track[data-visible="false"] {
+    animation-play-state: paused !important;
   }
 }
 
-/* Custom smooth scroll for better performance */
-* {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: reduce) {
+  .feeding-marquee-copy { display: none; }
 }
 
-/* Smooth scroll container */
-html, body {
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
+@keyframes feeding-marquee {
+  to { transform: translateX(-50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -36,27 +61,6 @@ html, body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* Lenis-like smooth scroll feel */
-html.lenis, html.lenis body {
-  height: auto;
-}
-
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-
-.lenis.lenis-smooth [data-lenis-prevent] {
-  overscroll-behavior: contain;
-}
-
-.lenis.lenis-stopped {
-  overflow: hidden;
-}
-
-.lenis.lenis-scrolling iframe {
-  pointer-events: none;
 }
 
 /* Smooth button hover transitions */

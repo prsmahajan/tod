@@ -76,7 +76,7 @@ test("an available empty public response remains a successful 200", async () => 
   assert.deepEqual(await response.json(), { photos: [] });
 });
 
-test("community stats renders the currency-verification pause without zero values", async () => {
+test("community stats renders the loading state without an unverified zero total", async () => {
   let module: typeof import("../components/CommunityStats");
   try {
     module = await import("../components/CommunityStats");
@@ -84,12 +84,12 @@ test("community stats renders the currency-verification pause without zero value
     assert.fail("CommunityStats must expose its truthful display state for testing");
   }
 
-  assert.equal(typeof module.CommunityStatsDisplay, "function");
-  const html = renderToStaticMarkup(React.createElement(module.CommunityStatsDisplay, {
+  assert.equal(typeof module.default, "function");
+  const html = renderToStaticMarkup(React.createElement(module.default, {
     className: "",
   }));
 
-  assert.match(html, /Contribution totals are under verification/);
+  assert.match(html, /Loading monthly contributions/);
   assert.equal(html.includes("Confirmed Raised"), false);
   assert.equal(html.includes("Estimated Meals"), false);
   assert.equal(html.includes("₹0"), false);

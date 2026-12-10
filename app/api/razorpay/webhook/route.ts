@@ -2,6 +2,7 @@ import Razorpay from 'razorpay';
 import { NextRequest, NextResponse } from 'next/server';
 import { databases, DATABASE_ID, COLLECTIONS, Query } from '@/lib/neon/server';
 import { createRecord, findRecordForUpdate, getRecord, listRecords, RecordStoreError, updateRecord } from '@/lib/neon/records';
+import { verifiedRazorpayInr } from '@/lib/donations/public-month';
 import { addProcessedRefund, readProcessedRefund } from '@/lib/donations/refunds';
 import { hasDonationSource } from '@/lib/razorpay/donation-source';
 import { syncSubscriptionToPostgres } from '@/lib/subscription-sync';
@@ -129,6 +130,7 @@ async function persistTransaction(
     userEmail: attribution.userEmail || existing?.userEmail || '',
     userName: existing?.userName || attribution.userName,
     amount: payment.amount / 100,
+    ...(status === 'success' ? verifiedRazorpayInr(payment, payment.amount / 100) : null),
     type,
     status,
     razorpayPaymentId: payment.id,

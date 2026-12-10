@@ -55,7 +55,7 @@ export function SiteFooter() {
                   {link.name}
                 </Link>
               ))}
-              <Link href="mailto:account@theopendraft.com" className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-50 transition-colors">
+              <Link href="mailto:hi@theopendraft.com" className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-50 transition-colors">
                 Contact
               </Link>
             </nav>

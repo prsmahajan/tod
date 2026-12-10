@@ -1,8 +1,8 @@
 export const ROOT_METADATA_COPY = {
-  title: "The Open Draft (TOD) - Feed Stray Animals in India",
+  title: "tod; - Feed Stray Animals in India",
   description:
     "Support stray animal feeding through confirmed donations and verified feeding updates. See genuine records and contribute without creating an account.",
-  openGraphTitle: "The Open Draft (TOD) - Help Feed Stray Animals",
+  openGraphTitle: "tod; - Help Feed Stray Animals",
   openGraphDescription:
     "See verified feeding updates and support consistent meals for stray animals in India.",
   imageAlt: "The Open Draft - Help Feed Stray Animals",

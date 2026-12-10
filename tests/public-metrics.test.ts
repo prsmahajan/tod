@@ -1,34 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { reportingMonth, reportingMonthBounds, verifiedRazorpayInr } from "../lib/donations/public-month";
 
-import { GET as getPublicStats } from "../app/api/public/stats/route";
-import { CommunityStatsDisplay } from "../components/CommunityStats";
-
-test("public stats expose no money or meal estimate until historical currencies are verified", async () => {
-  const response = await getPublicStats();
-  const payload = await response.json();
-  const serialized = JSON.stringify(payload);
-
-  assert.equal(response.status, 200);
-  assert.equal(payload.availability, "currency-verification-pending");
-  assert.match(payload.message, /historical payment currencies are verified/i);
-  assert.equal(serialized.includes("totalRevenue"), false);
-  assert.equal(serialized.includes("animalsHelped"), false);
-  assert.equal(serialized.includes("estimatedMeals"), false);
-  assert.equal(serialized.includes("₹0"), false);
+test("public totals use India calendar months and reject invalid filters", () => {
+  const now = new Date("2026-12-31T18:35:00Z");
+  assert.equal(reportingMonth(now), "2027-01");
+  assert.deepEqual(reportingMonthBounds("2027-01", now), [
+    "2026-12-31T18:30:00.000Z", "2027-01-31T18:30:00.000Z",
+  ]);
+  for (const invalid of ["2027-1", "2027-13", "2027-02", "1999-12", "2027-00"]) {
+    assert.equal(reportingMonthBounds(invalid, now), null);
+  }
 });
 
-test("community stats show the verification pause without any money-derived number", () => {
-  const Display = CommunityStatsDisplay as unknown as (
-    props: { className: string },
-  ) => React.ReactElement;
-  const html = renderToStaticMarkup(Display({ className: "" }));
-
-  assert.match(html, /Contribution totals are under verification/);
-  assert.match(html, /historical payment currencies/i);
-  assert.equal(html.includes("Confirmed Raised"), false);
-  assert.equal(html.includes("Estimated Meals"), false);
-  assert.equal(/₹[\d,.]/.test(html), false);
+test("only provider-confirmed INR captures and full refunds enter public reporting", () => {
+  const payment = { currency: "INR", status: "captured", amount: 25000, created_at: 1796060000 };
+  const expected = { currency: "INR", paymentDate: "2026-11-30T17:33:20.000Z" };
+  assert.deepEqual(verifiedRazorpayInr(payment, 250), expected);
+  assert.deepEqual(verifiedRazorpayInr({ ...payment, status: "refunded" }, 250), expected);
+  assert.equal(verifiedRazorpayInr({ ...payment, currency: "USD" }, 250), null);
+  assert.equal(verifiedRazorpayInr({ ...payment, status: "authorized" }, 250), null);
+  assert.equal(verifiedRazorpayInr(payment, 251), null);
+  assert.equal(verifiedRazorpayInr({ ...payment, created_at: null }, 250), null);
 });

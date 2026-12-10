@@ -65,7 +65,7 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@type": "Organization",
               "name": "The Open Draft",
-              "alternateName": ["TOD", "todr.in", "The Open Draft"],
+              "alternateName": ["tod;", "todr.in", "The Open Draft"],
               "url": SITE_URL,
               "logo": SITE_URL + "/images/logo-dark.png",
               "description": ROOT_METADATA_COPY.description,
@@ -88,7 +88,7 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@type": "WebSite",
               "name": "The Open Draft",
-              "alternateName": ["TOD", "todr.in"],
+              "alternateName": ["tod;", "todr.in"],
               "url": SITE_URL,
               "description": ROOT_METADATA_COPY.openGraphDescription,
               "publisher": {

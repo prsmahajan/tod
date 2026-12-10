@@ -13,7 +13,7 @@ export default function DonationChoices() {
           Choose a one-time contribution
         </h2>
         <p className="mt-4 leading-relaxed text-[var(--color-text-secondary)]">
-          Start with the amount that feels comfortable. A TOD account is not required to make a contribution.
+          Start with the amount that feels comfortable. An account is not required to make a contribution.
         </p>
       </div>
 

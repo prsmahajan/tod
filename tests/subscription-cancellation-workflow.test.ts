@@ -10,7 +10,7 @@ test("signed-in cancellation uses verified email instructions and never claims a
     subscriptionId: "sub_account_123",
   }));
 
-  assert.match(html, /mailto:account@theopendraft\.com/);
+  assert.match(html, /mailto:hi@theopendraft\.com/);
   assert.match(html, /email used at Razorpay checkout/i);
   assert.match(html, /sub_account_123/);
   assert.equal(html.includes("cancel from this page"), false);

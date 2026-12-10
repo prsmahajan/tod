@@ -83,7 +83,7 @@ const PrivacyPage: React.FC = () => {
               <li><strong className="text-[var(--color-text-primary)]">Opt-Out:</strong> Unsubscribe from marketing emails or withdraw consent for certain data processing</li>
               <li><strong className="text-[var(--color-text-primary)]">Object:</strong> Object to processing of your data for specific purposes</li>
             </ul>
-            <p className="mt-3">To exercise these rights, please contact us at <a href="mailto:account@theopendraft.com" className="text-[var(--color-accent)] hover:underline">account@theopendraft.com</a></p>
+            <p className="mt-3">To exercise these rights, please contact us at <a href="mailto:hi@theopendraft.com" className="text-[var(--color-accent)] hover:underline">hi@theopendraft.com</a></p>
           </AnimatedSection>
 
           <AnimatedSection>
@@ -120,8 +120,8 @@ const PrivacyPage: React.FC = () => {
               If you have any questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us at:
             </p>
             <div className="mt-3 space-y-1">
-              <p><strong className="text-[var(--color-text-primary)]">Email:</strong> <a href="mailto:account@theopendraft.com" className="text-[var(--color-accent)] hover:underline">account@theopendraft.com</a></p>
-              <p><strong className="text-[var(--color-text-primary)]">WhatsApp:</strong> <a href="https://wa.me/916307166266" className="text-[var(--color-accent)] hover:underline">+91 6307166266</a></p>
+              <p><strong className="text-[var(--color-text-primary)]">Email:</strong> <a href="mailto:hi@theopendraft.com" className="text-[var(--color-accent)] hover:underline">hi@theopendraft.com</a></p>
+              <p><strong className="text-[var(--color-text-primary)]">WhatsApp:</strong> <a href="https://wa.me/919185006266" className="text-[var(--color-accent)] hover:underline">+91 9185006266</a></p>
             </div>
           </AnimatedSection>
         </div>

@@ -43,3 +43,17 @@ export async function visibleImageUrl(id: string, ownerId: string | null, admin:
   const { client, bucket } = getBucket();
   return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: id }), { expiresIn: 120 });
 }
+
+export async function readApprovedFeedingImage(id: string) {
+  const [record] = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT media.id FROM tod_media AS media WHERE media.id = ${id}
+      AND EXISTS (
+        SELECT FROM tod_records WHERE collection = 'user_photos'
+          AND payload @> ${JSON.stringify({ status: 'approved', imageIds: [id] })}::jsonb
+      )
+  `;
+  if (!record) return null;
+  const { client, bucket } = getBucket();
+  const image = await client.send(new GetObjectCommand({ Bucket: bucket, Key: id }));
+  return image.Body && Buffer.from(await image.Body.transformToByteArray());
+}
