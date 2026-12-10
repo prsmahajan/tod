@@ -181,12 +181,13 @@ test("featured record normalization rejects malformed API data", async () => {
   }), []);
 });
 
-test("featured-record loading state is announced and respects reduced motion", async () => {
+test("featured-record loading state is announced and displays the logo", async () => {
   const module = await import("../components/home/LatestFeedingRecords");
   const html = renderToStaticMarkup(React.createElement(module.default));
 
   assert.match(html, /role="status"/);
   assert.match(html, /aria-live="polite"/);
   assert.match(html, /Loading verified feeding records\./);
-  assert.match(html, /motion-reduce:animate-none/);
+  assert.match(html, /role="status" aria-label="Loading feeding records"/);
+  assert.match(html, /\/images\/loader-logo\.png/);
 });

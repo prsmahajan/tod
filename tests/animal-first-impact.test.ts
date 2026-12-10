@@ -133,7 +133,8 @@ test("impact records have honest loading, empty, and error states", async () => 
     records: [],
   }));
   assert.match(loading, /Loading verified feeding records\./);
-  assert.match(loading, /motion-reduce:animate-none/);
+  assert.match(loading, /role="status" aria-label="Loading feeding records"/);
+  assert.match(loading, /\/images\/loader-logo\.png/);
 
   const empty = renderToStaticMarkup(React.createElement(module.default, {
     status: "ready",

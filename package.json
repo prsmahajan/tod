@@ -86,6 +86,7 @@
     "embla-carousel-react": "8.5.1",
     "geist": "latest",
     "googleapis": "^165.0.0",
+    "gsap": "^3.15.1",
     "input-otp": "1.4.1",
     "lowlight": "^3.3.0",
     "lucide-react": "^0.454.0",
