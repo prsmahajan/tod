@@ -11,7 +11,7 @@ export default function LoadingSpinner({ label }: { label: string }) {
 
 export function PageLoadingSkeleton({ label = 'Loading page' }: { label?: string }) {
   return (
-    <div className="grid min-h-[70vh] place-items-center bg-[var(--color-bg)] text-[var(--color-text-primary)]">
+    <div className="grid min-h-svh place-items-center bg-[var(--color-bg)] text-[var(--color-text-primary)]">
       <Spinner label={label} className="size-9" />
     </div>
   );

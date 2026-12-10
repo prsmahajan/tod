@@ -25,6 +25,7 @@ test("a checkout return reference triggers checking but is not proof of success"
   const html = renderToStaticMarkup(page);
 
   assert.match(html, /Checking final confirmation/);
+  assert.match(html, /min-h-svh/);
   assert.equal(html.includes("Contribution confirmed"), false);
   assert.equal(html.includes("Thank you for supporting"), false);
   assert.match(html, /Payment reference/);
@@ -64,6 +65,7 @@ test("pending display stays distinct from an unavailable lookup while polling co
   }));
 
   assert.match(html, /Confirmation pending/);
+  assert.match(html, /min-h-svh/);
   assert.match(html, /has not finished confirming/i);
   assert.equal(html.includes("Confirmation unavailable"), false);
   assert.equal(html.includes("could not confirm"), false);

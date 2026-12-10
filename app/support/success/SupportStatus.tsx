@@ -1,7 +1,7 @@
 "use client";
 
 import { Spinner } from "@/components/ui/spinner";
-import React from "react";
+import React, { type ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { trackPublicEvent, type FunnelPlanType } from "@/lib/analytics/events";
@@ -16,11 +16,13 @@ const STATUS_CHECK_DELAY_MS = 2_000;
 interface SupportStatusProps {
   mode: PublicSupportMode;
   reference?: string;
+  children?: ReactNode;
 }
 
 interface SupportStatusDisplayProps {
   mode: PublicSupportMode;
   status: PublicSupportStatus | { state: "checking" };
+  children?: ReactNode;
 }
 
 function formatInr(amount: number): string {
@@ -48,18 +50,24 @@ export function serverConfirmedAnalyticsSelection(
   return { planType, amount: amount as number };
 }
 
-export function SupportStatusDisplay({ mode, status }: SupportStatusDisplayProps) {
-  if (status.state === "checking") {
+export function SupportStatusDisplay({ mode, status, children }: SupportStatusDisplayProps) {
+  if (status.state === "checking" || status.state === "pending") {
+    const pending = status.state === "pending";
     return (
-      <div role="status" aria-live="polite">
-        <Spinner className="size-8" label="Checking final confirmation" />
-        <h1 className="mt-4 font-heading text-4xl font-extrabold text-[var(--color-text-primary)]">
-          Your contribution is being checked.
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-[var(--color-text-secondary)]">
-          Razorpay confirmation can take a few moments. Keep this page open while we check the stored payment record.
-        </p>
-      </div>
+      <section className="mx-auto grid min-h-svh max-w-3xl grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] justify-items-center px-6 text-center">
+        <Spinner className="row-start-2 size-9" label={pending ? "Confirmation pending" : "Checking final confirmation"} />
+        <div className="row-start-3 min-w-0 self-start pb-10 pt-6">
+          <div aria-live="polite">
+            <h1 className="font-heading text-2xl font-bold text-[var(--color-text-primary)] sm:text-3xl">
+              {pending ? "Razorpay has not finished confirming this contribution." : "Your contribution is being checked."}
+            </h1>
+            <p className="mx-auto mt-3 max-w-md text-[var(--color-text-secondary)]">
+              {pending ? "We are still checking the stored payment record." : "Razorpay confirmation can take a few moments."}
+            </p>
+          </div>
+          {children}
+        </div>
+      </section>
     );
   }
 
@@ -142,20 +150,6 @@ export function SupportStatusDisplay({ mode, status }: SupportStatusDisplayProps
     );
   }
 
-  if (status.state === "pending") {
-    return (
-      <div role="status" aria-live="polite">
-        <Spinner className="size-8" label="Confirmation pending" />
-        <h1 className="mt-4 font-heading text-4xl font-extrabold text-[var(--color-text-primary)]">
-          Razorpay has not finished confirming this contribution.
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-[var(--color-text-secondary)]">
-          We are still checking the stored payment record. Keep this page open for a few more moments.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div role="status" aria-live="polite">
       <p className="text-sm font-medium text-[var(--color-text-secondary)]">Confirmation unavailable</p>
@@ -169,7 +163,7 @@ export function SupportStatusDisplay({ mode, status }: SupportStatusDisplayProps
   );
 }
 
-export default function SupportStatus({ mode, reference }: SupportStatusProps) {
+export default function SupportStatus({ mode, reference, children }: SupportStatusProps) {
   const [status, setStatus] = useState<PublicSupportStatus | { state: "checking" }>(
     reference ? { state: "checking" } : { state: "unknown" },
   );
@@ -229,18 +223,25 @@ export default function SupportStatus({ mode, reference }: SupportStatusProps) {
     };
   }, [mode, reference, attempt]);
 
+  if (status.state === "checking" || status.state === "pending") {
+    return <SupportStatusDisplay mode={mode} status={status}>{children}</SupportStatusDisplay>;
+  }
+
   return (
-    <>
-      <SupportStatusDisplay mode={mode} status={status} />
-      {canRefresh && (
-        <button
-          type="button"
-          onClick={() => setAttempt(current => current + 1)}
-          className="mt-5 min-h-11 rounded-lg border border-[var(--color-border)] px-4 text-sm font-medium"
-        >
-          Check confirmation again
-        </button>
-      )}
-    </>
+    <div className="container mx-auto flex min-h-svh max-w-3xl items-center px-4 py-32 sm:px-6">
+      <section className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-card-bg)] p-8 text-center sm:p-12">
+        <SupportStatusDisplay mode={mode} status={status} />
+        {canRefresh && (
+          <button
+            type="button"
+            onClick={() => setAttempt(current => current + 1)}
+            className="mt-5 min-h-11 rounded-lg border border-[var(--color-border)] px-4 text-sm font-medium"
+          >
+            Check confirmation again
+          </button>
+        )}
+        {children}
+      </section>
+    </div>
   );
 }
