@@ -6,6 +6,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/neon/auth';
+import { safeAuthRedirect } from '@/lib/auth-redirect';
 import AnimatedSection from '@/components/AnimatedSection';
 
 export default function LoginPage() {
@@ -19,12 +20,12 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openingGoogle, setOpeningGoogle] = useState(false);
 
-  const redirectTo = searchParams.get('redirect') || '/app';
+  const redirectTo = safeAuthRedirect(searchParams.get('redirect')) ?? '/app';
 
   // Redirect if already logged in
   useEffect(() => {
     if (!loading && user) {
-      router.push(redirectTo);
+      router.replace(redirectTo);
     }
   }, [user, loading, router, redirectTo]);
 
@@ -57,7 +58,7 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      router.push(redirectTo);
+      router.replace(redirectTo);
     } catch (err: any) {
       setError(err.message || 'Invalid email or password');
     } finally {
@@ -191,7 +192,7 @@ export default function LoginPage() {
             <p className="mt-6 text-center text-sm text-[var(--color-text-secondary)]">
               Don&apos;t have an account?{' '}
               <Link
-                href={`/signup${redirectTo !== '/app' ? `?redirect=${redirectTo}` : ''}`}
+                href={`/signup${redirectTo !== '/app' ? `?${new URLSearchParams({ redirect: redirectTo })}` : ''}`}
                 className="text-[var(--color-text-primary)] hover:underline"
               >
                 Sign up

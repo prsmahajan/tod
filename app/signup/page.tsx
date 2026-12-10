@@ -6,6 +6,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/neon/auth';
+import { safeAuthRedirect } from '@/lib/auth-redirect';
 import AnimatedSection from '@/components/AnimatedSection';
 
 export default function SignupPage() {
@@ -22,7 +23,7 @@ export default function SignupPage() {
   const [openingGoogle, setOpeningGoogle] = useState(false);
   const [showVerificationPrompt, setShowVerificationPrompt] = useState(false);
 
-  const redirectTo = searchParams.get('redirect') || '/app';
+  const redirectTo = safeAuthRedirect(searchParams.get('redirect')) ?? '/app';
 
   // Redirect if already logged in
   useEffect(() => {

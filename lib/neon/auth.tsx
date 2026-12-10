@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createAuthClient } from 'better-auth/react';
+import { loginUrl, safeAuthRedirect } from '@/lib/auth-redirect';
 import { fetchWithTimeout } from '@/lib/load-request';
 
 const authClient = createAuthClient({ basePath: '/api/session' });
@@ -66,11 +67,12 @@ function useSessionActions() {
       setUser(null);
     },
     async loginWithGoogle(redirectTo?: string) {
-      if (redirectTo) localStorage.setItem('authRedirect', redirectTo);
+      localStorage.removeItem('authRedirect');
+      const target = safeAuthRedirect(redirectTo);
       checkResult(await authClient.signIn.social({
         provider: 'google',
-        callbackURL: '/auth/callback',
-        errorCallbackURL: '/login?error=oauth_failed',
+        callbackURL: target ? `/auth/callback?${new URLSearchParams({ redirect: target })}` : '/auth/callback',
+        errorCallbackURL: target ? loginUrl(target, 'oauth_failed') : '/login?error=oauth_failed',
       }));
     },
     async sendPasswordRecovery(email: string) {

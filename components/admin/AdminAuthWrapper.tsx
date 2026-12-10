@@ -1,73 +1,104 @@
 "use client";
 
-import { Spinner } from '@/components/ui/spinner';
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { Spinner } from "@/components/ui/spinner";
+import { loginUrl } from "@/lib/auth-redirect";
 import { useAuth } from "@/lib/neon/auth";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 
-interface AdminAuthWrapperProps {
-  children: React.ReactNode;
-}
+const staffRoles = ["ADMIN", "EDITOR", "AUTHOR"];
 
-interface UserRole {
-  role: string;
-  name: string;
-}
+type Access = { userId: string; state: "allowed" | "denied" | "error" };
 
-export function AdminAuthWrapper({ children }: AdminAuthWrapperProps) {
-  const { user, loading: authLoading } = useAuth();
+export function AdminAuthWrapper({ children }: { children: ReactNode }) {
+  const { user, loading, sessionError, logout, refreshUser } = useAuth();
+  const pathname = usePathname();
   const router = useRouter();
-  const [userRole, setUserRole] = useState<UserRole | null>(null);
-  const [checking, setChecking] = useState(true);
+  const [access, setAccess] = useState<Access | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState(false);
 
   useEffect(() => {
-    async function checkAdminAccess() {
-      if (authLoading) return;
+    if (loading || sessionError) return;
+    if (!user) {
+      router.replace(loginUrl(pathname + window.location.search));
+      return;
+    }
+    if (!user.emailVerification) return;
 
-      if (!user) {
-        router.push("/login?redirect=/admin");
-        return;
-      }
+    const controller = new AbortController();
 
-      // Check user role from database
+    async function checkRole(userId: string) {
       try {
-        const res = await fetch(`/api/auth/check-role?email=${encodeURIComponent(user.email)}`);
-        const data = await res.json();
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
+        const response = await fetch("/api/auth/check-role", { cache: "no-store", signal });
+        if (controller.signal.aborted) return;
 
-        if (res.ok && data.role) {
-          if (["ADMIN", "EDITOR", "AUTHOR"].includes(data.role)) {
-            setUserRole({ role: data.role, name: data.name });
-            setChecking(false);
-          } else {
-            // Not authorized for admin
-            router.push("/app");
-          }
+        if (response.status === 403 || response.status === 404) {
+          setAccess({ userId, state: "denied" });
+        } else if (response.ok) {
+          const { role } = await response.json();
+          if (!controller.signal.aborted) setAccess({ userId, state: staffRoles.includes(role) ? "allowed" : "denied" });
         } else {
-          // User not found in database or error
-          router.push("/app");
+          setAccess({ userId, state: "error" });
         }
-      } catch (error) {
-        console.error("Role check error:", error);
-        router.push("/app");
+      } catch {
+        if (!controller.signal.aborted) setAccess({ userId, state: "error" });
       }
     }
 
-    checkAdminAccess();
-  }, [user, authLoading, router]);
+    void checkRole(user.$id);
+    return () => controller.abort();
+  }, [user, loading, sessionError, router, pathname, attempt]);
 
-  if (authLoading || checking) {
+  async function switchAccount() {
+    setSwitching(true);
+    setSwitchError(false);
+    try {
+      await logout();
+      router.replace(loginUrl(pathname + window.location.search));
+    } catch {
+      setSwitchError(true);
+      setSwitching(false);
+    }
+  }
+
+  const state = access && access.userId === user?.$id ? access.state : null;
+  const unverified = user && !user.emailVerification;
+  if (!loading && !sessionError && user && !unverified && state === "allowed") return children;
+
+  const failed = sessionError || state === "error";
+  if (failed || unverified || state === "denied") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="flex flex-col items-center gap-4">
-          <p className="text-gray-600"><Spinner label="Verifying access" className="size-8" /></p>
+      <section className="mx-auto grid min-h-svh max-w-lg content-center gap-4 px-6 text-center">
+        <h1 className="font-heading text-2xl font-bold">
+          {failed ? "Could not check admin access" : unverified ? "Verify your email to continue" : "This account cannot access the admin dashboard"}
+        </h1>
+        {user && <p className="text-sm text-[var(--color-text-secondary)]">Signed in as {user.email}.</p>}
+        {switchError && <p role="alert">Could not sign out. Please try again.</p>}
+        <div className="flex flex-wrap justify-center gap-4">
+          {failed && (
+            <button type="button" className="min-h-11 rounded-full border px-5 text-sm" onClick={() => {
+              setAccess(null);
+              if (sessionError) void refreshUser().catch(() => undefined);
+              else setAttempt(previous => previous + 1);
+            }}>
+              Try again
+            </button>
+          )}
+          {user && (
+            <button type="button" disabled={switching} onClick={switchAccount}
+              className="min-h-11 rounded-full bg-[var(--color-text-primary)] px-5 text-sm text-[var(--color-bg)]">
+              {switching ? <Spinner label="Switching account" /> : "Switch account"}
+            </button>
+          )}
+          <Link href="/app" className="inline-flex min-h-11 items-center px-2 text-sm underline underline-offset-4">Go to my account</Link>
         </div>
-      </div>
+      </section>
     );
   }
 
-  if (!user || !userRole) {
-    return null;
-  }
-
-  return <>{children}</>;
+  return <div className="grid min-h-svh place-items-center"><Spinner label="Verifying admin access" className="size-9" /></div>;
 }
