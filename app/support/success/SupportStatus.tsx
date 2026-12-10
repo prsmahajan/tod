@@ -83,9 +83,6 @@ export function SupportStatusDisplay({ mode, status, children }: SupportStatusDi
         <p className="mt-5 font-body text-3xl font-bold text-[var(--color-text-primary)]">
           {formatInr(status.amountInr)}
         </p>
-        <p className="mx-auto mt-4 max-w-xl text-[var(--color-text-secondary)]">
-          This amount and status come from the stored Razorpay webhook record. It does not claim a specific feeding outcome.
-        </p>
         <div className="mx-auto mt-8 max-w-xl rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
           <h2 className="font-heading text-xl font-bold text-[var(--color-text-primary)]">Want to keep your records together?</h2>
           <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
