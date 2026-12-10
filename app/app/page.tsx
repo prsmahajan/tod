@@ -1,7 +1,7 @@
 "use client";
 
 import { contributionStatus, formatContribution, formatContributionTotals } from '@/lib/donations/display';
-import LoadingSpinner from '@/components/LoadingSpinner';
+import { PageLoadError, PageLoadingSkeleton } from '@/components/LoadingSpinner';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/neon/auth';
@@ -40,47 +40,35 @@ export default function DashboardOverview() {
   });
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    async function fetchDashboardData() {
-      if (!user?.email) return;
+    const email = user?.email;
+    const userId = user?.$id;
+    if (!email || !userId || !user.emailVerification) return;
+    let current = true;
+    setLoading(true);
+    setLoadError(false);
 
+    async function fetchDashboardData(email: string, userId: string) {
       try {
-        // Fetch transactions by email (webhooks record userEmail, not always userId)
-        const transactionsResponse = await databases.listDocuments(
-          DATABASE_ID,
-          COLLECTIONS.TRANSACTIONS,
-          [
-            Query.equal('userEmail', user.email),
-            Query.equal('status', 'success'),
-            Query.orderDesc('$createdAt'),
-            Query.limit(5),
-          ]
-        );
-
-        const transactions = transactionsResponse.documents as unknown as Transaction[];
-        // Fetch active subscription by email
-        const subscriptionsResponse = await databases.listDocuments(
-          DATABASE_ID,
-          COLLECTIONS.SUBSCRIPTIONS,
-          [
-            Query.equal('userEmail', user.email),
-            Query.equal('status', 'active'),
-            Query.limit(1),
-          ]
-        );
-
-        const activeSubscription = subscriptionsResponse.documents[0] as unknown as Subscription | null;
-
-        // Fetch photos (keep userId for photos as they're uploaded directly)
-        const [photosResponse, approvedResponse] = await Promise.all([
-          databases.listDocuments(DATABASE_ID, COLLECTIONS.USER_PHOTOS, [
-            Query.equal('userId', user.$id), Query.limit(1),
+        const [transactionsResponse, subscriptionsResponse, photosResponse, approvedResponse] = await Promise.all([
+          databases.listDocuments(DATABASE_ID, COLLECTIONS.TRANSACTIONS, [
+            Query.equal('userEmail', email), Query.equal('status', 'success'),
+            Query.orderDesc('$createdAt'), Query.limit(5),
+          ]),
+          databases.listDocuments(DATABASE_ID, COLLECTIONS.SUBSCRIPTIONS, [
+            Query.equal('userEmail', email), Query.equal('status', 'active'), Query.limit(1),
           ]),
           databases.listDocuments(DATABASE_ID, COLLECTIONS.USER_PHOTOS, [
-            Query.equal('userId', user.$id), Query.equal('status', 'approved'), Query.limit(1),
+            Query.equal('userId', userId), Query.limit(1),
+          ]),
+          databases.listDocuments(DATABASE_ID, COLLECTIONS.USER_PHOTOS, [
+            Query.equal('userId', userId), Query.equal('status', 'approved'), Query.limit(1),
           ]),
         ]);
+        if (!current) return;
 
         setStats({
           totalContributed: transactionsResponse.successfulAmount,
@@ -88,22 +76,34 @@ export default function DashboardOverview() {
           transactionCount: transactionsResponse.successfulCount,
           photosSubmitted: photosResponse.total,
           photosApproved: approvedResponse.total,
-          activeSubscription,
+          activeSubscription: subscriptionsResponse.documents[0] ?? null,
         });
-
-        setRecentTransactions(transactions);
-      } catch (error) {
-        console.error('Error fetching dashboard data:', error);
+        setRecentTransactions(transactionsResponse.documents);
+      } catch {
+        if (current) setLoadError(true);
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     }
 
-    fetchDashboardData();
-  }, [user?.email, user?.$id]);
+    void fetchDashboardData(email, userId);
+    return () => { current = false; };
+  }, [user?.email, user?.$id, user?.emailVerification, attempt]);
 
-  if (loading) {
-    return <LoadingSpinner label="Loading your dashboard" />;
+  if (user && !user.emailVerification) {
+    return (
+      <div className="max-w-4xl">
+        <h1 className="font-heading text-3xl font-bold">Verify your email</h1>
+        <p className="mt-2">Verify the email you used at checkout to see your contribution totals.</p>
+        <Link href="/app/subscription" className="mt-4 inline-block underline">Send a verification link</Link>
+      </div>
+    );
+  }
+
+  if (loading) return <PageLoadingSkeleton label="Loading your dashboard" />;
+
+  if (loadError) {
+    return <PageLoadError message="Could not load your dashboard." onRetry={() => setAttempt(value => value + 1)} />;
   }
 
   return (

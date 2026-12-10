@@ -5,6 +5,7 @@ import { PageLoadingSkeleton } from '@/components/LoadingSpinner';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getCurrentUser } from '@/lib/neon/auth';
+import { fetchWithTimeout } from '@/lib/load-request';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export default function AuthCallbackPage() {
         if (user) {
           // Check if user has admin/editor/author role
           try {
-            const roleRes = await fetch(`/api/auth/check-role?email=${encodeURIComponent(user.email)}`);
+            const roleRes = await fetchWithTimeout(`/api/auth/check-role?email=${encodeURIComponent(user.email)}`, undefined, 5000);
             const roleData = await roleRes.json();
 
             if (roleRes.ok && ['ADMIN', 'EDITOR', 'AUTHOR'].includes(roleData.role)) {

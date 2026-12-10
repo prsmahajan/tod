@@ -1,6 +1,6 @@
 "use client";
 
-import LoadingSpinner from '@/components/LoadingSpinner';
+import { PageLoadError, PageLoadingSkeleton } from '@/components/LoadingSpinner';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/neon/auth';
@@ -12,15 +12,21 @@ export default function MyPhotosPage() {
   const { user } = useAuth();
   const [photos, setPhotos] = useState<UserPhoto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
 
   useEffect(() => {
-    async function fetchPhotos() {
-      if (!user?.$id) return;
+    const userId = user?.$id;
+    if (!userId) return;
+    let current = true;
+    setLoading(true);
+    setLoadError(false);
 
+    async function fetchPhotos(userId: string) {
       try {
         const queries = [
-          Query.equal('userId', user.$id),
+          Query.equal('userId', userId),
           Query.orderDesc('$createdAt'),
         ];
 
@@ -34,16 +40,17 @@ export default function MyPhotosPage() {
           queries
         );
 
-        setPhotos(response.documents as unknown as UserPhoto[]);
-      } catch (error) {
-        console.error('Error fetching photos:', error);
+        if (current) setPhotos(response.documents as UserPhoto[]);
+      } catch {
+        if (current) setLoadError(true);
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     }
 
-    fetchPhotos();
-  }, [user?.$id, filter]);
+    void fetchPhotos(userId);
+    return () => { current = false; };
+  }, [user?.$id, filter, attempt]);
 
   const getImageUrl = (imageId: string) => {
     return storage.getFilePreview(BUCKETS.USER_UPLOADS, imageId, 400, 300).toString();
@@ -73,7 +80,10 @@ export default function MyPhotosPage() {
   };
 
   if (loading) {
-    return <LoadingSpinner label="Loading your photos" />;
+    return <PageLoadingSkeleton label="Loading your photos" />;
+  }
+  if (loadError) {
+    return <PageLoadError message="Could not load your photos." onRetry={() => setAttempt(value => value + 1)} />;
   }
 
   return (

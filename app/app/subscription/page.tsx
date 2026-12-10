@@ -8,7 +8,7 @@ import { Query } from '@/lib/neon/client';
 import type { Subscription } from '@/lib/neon/types';
 import SubscriptionCancellationContact from '@/components/account/SubscriptionCancellationContact';
 
-import LoadingSpinner from '@/components/LoadingSpinner';
+import { PageLoadingSkeleton } from '@/components/LoadingSpinner';
 import { Spinner } from '@/components/ui/spinner';
 
 const closedStatuses = new Set<Subscription['status']>(['cancelled', 'completed', 'expired']);
@@ -147,7 +147,7 @@ export default function SubscriptionPage() {
       ? getFallbackAmount(subscription.planType as PlanType, subscription.billingCycle as BillingCycle)
       : 0;
 
-  if (loading) return <LoadingSpinner label="Loading subscriptions" />;
+  if (loading) return <PageLoadingSkeleton label="Loading subscriptions" />;
 
   return (
     <>

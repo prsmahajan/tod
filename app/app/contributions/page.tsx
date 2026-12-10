@@ -2,7 +2,7 @@
 
 import { contributionStatus, formatContribution, formatContributionTotals } from '@/lib/donations/display';
 import { Spinner } from '@/components/ui/spinner';
-import LoadingSpinner from '@/components/LoadingSpinner';
+import { PageLoadingSkeleton } from '@/components/LoadingSpinner';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/neon/auth';
 import { databases, DATABASE_ID, COLLECTIONS } from '@/lib/neon/client';
@@ -56,7 +56,7 @@ export default function ContributionsPage() {
   }, [user?.email, filter, cursor, attempt]);
 
   if (loading && !cursor) {
-    return <LoadingSpinner label="Loading contributions" />;
+    return <PageLoadingSkeleton label="Loading contributions" />;
   }
 
   return (

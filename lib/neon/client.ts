@@ -1,4 +1,5 @@
 import { type Collection, type RecordQuery } from './record-query';
+import { fetchWithTimeout } from '@/lib/load-request';
 export { COLLECTIONS, Query } from './record-query';
 
 export const DATABASE_ID = 'tod';
@@ -11,7 +12,7 @@ async function json(response: Response) {
   return result;
 }
 
-const request = (body: object) => fetch('/api/neon/records', {
+const request = (body: object, send = fetch) => send('/api/neon/records', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
@@ -19,7 +20,7 @@ const request = (body: object) => fetch('/api/neon/records', {
 
 export const databases = {
   listDocuments: (_database: string, collection: Collection, queries?: RecordQuery[]) =>
-    request({ operation: 'list', collection, queries }),
+    request({ operation: 'list', collection, queries }, fetchWithTimeout),
   createDocument: (_database: string, collection: Collection, id: string, data: object) =>
     request({ operation: 'create', collection, id, data }),
   updateDocument: (_database: string, collection: Collection, id: string, data: object) =>

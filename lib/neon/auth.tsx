@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createAuthClient } from 'better-auth/react';
+import { fetchWithTimeout } from '@/lib/load-request';
 
 const authClient = createAuthClient({ basePath: '/api/session' });
 
@@ -16,8 +17,10 @@ interface User {
 }
 
 export async function getCurrentUser(): Promise<User | null> {
-  const response = await fetch('/api/session/profile', { cache: 'no-store' });
-  return response.ok ? response.json() : null;
+  const response = await fetchWithTimeout('/api/session/profile', { cache: 'no-store' });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error('Could not check your session.');
+  return response.json();
 }
 
 function checkResult(result: { error?: { message?: string } | null }) {
@@ -27,9 +30,15 @@ function checkResult(result: { error?: { message?: string } | null }) {
 function useSessionActions() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState(false);
   const refreshUser = useCallback(async () => {
+    setLoading(true);
+    setSessionError(false);
     try {
       setUser(await getCurrentUser());
+    } catch (error) {
+      setSessionError(true);
+      throw error;
     } finally {
       setLoading(false);
     }
@@ -42,6 +51,7 @@ function useSessionActions() {
   return {
     user,
     loading,
+    sessionError,
     refreshUser,
     async login(email: string, password: string) {
       checkResult(await authClient.signIn.email({ email, password }));

@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/neon/auth';
-import { PageLoadingSkeleton } from '@/components/LoadingSpinner';
+import { PageLoadError, PageLoadingSkeleton } from '@/components/LoadingSpinner';
 
 interface NavItemProps {
   href: string;
@@ -30,11 +30,14 @@ const NavItem: React.FC<NavItemProps> = ({ href, icon, label, isActive }) => (
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, loading, logout } = useAuth();
+  const { user, loading, sessionError, refreshUser, logout } = useAuth();
 
-  // Show beautiful loading skeleton
   if (loading) {
-    return <PageLoadingSkeleton />;
+    return <PageLoadingSkeleton label="Checking your session" />;
+  }
+
+  if (sessionError && !user) {
+    return <PageLoadError message="Could not check your session." onRetry={() => void refreshUser().catch(() => {})} />;
   }
 
   if (!user) {
