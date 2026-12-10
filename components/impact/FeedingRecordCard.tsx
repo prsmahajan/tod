@@ -108,7 +108,7 @@ export default function FeedingRecordCard({ record }: { record: FeaturedPhoto })
             {record.animalCount && (
               <div>
                 <dt className="sr-only">Animal count</dt>
-                <dd>{record.animalCount} animals recorded</dd>
+                <dd>{record.animalCount} {record.animalCount === 1 ? "animal" : "animals"} recorded</dd>
               </div>
             )}
           </dl>

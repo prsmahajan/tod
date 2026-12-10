@@ -67,7 +67,7 @@ export default function RootLayout({
               "name": "The Open Draft",
               "alternateName": ["tod;", "todr.in", "The Open Draft"],
               "url": SITE_URL,
-              "logo": SITE_URL + "/images/logo-dark.png",
+              "logo": SITE_URL + "/images/tod-mark.png",
               "description": ROOT_METADATA_COPY.description,
               "sameAs": [
                 "https://todr.in"
@@ -96,7 +96,7 @@ export default function RootLayout({
                 "name": "The Open Draft",
                 "logo": {
                   "@type": "ImageObject",
-                  "url": SITE_URL + "/images/logo-dark.png"
+                  "url": SITE_URL + "/images/tod-mark.png"
                 }
               },
             })

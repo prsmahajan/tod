@@ -33,7 +33,6 @@ html {
   .feeding-marquee-viewport[data-playing="true"] .feeding-marquee-track {
     animation: feeding-marquee linear infinite;
   }
-  .feeding-marquee-viewport:hover .feeding-marquee-track,
   .feeding-marquee-viewport:focus-within .feeding-marquee-track,
   .feeding-marquee-track[data-visible="false"] {
     animation-play-state: paused !important;

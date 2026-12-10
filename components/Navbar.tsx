@@ -81,7 +81,7 @@ function Navbar() {
           <div className="flex items-center gap-8">
             <Link href="/" className="flex items-center gap-2">
               <Image
-                src="/images/logo-dark.png"
+                src="/images/tod-mark.png"
                 alt="The Open Draft"
                 width={32}
                 height={32}

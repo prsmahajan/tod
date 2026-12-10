@@ -166,7 +166,7 @@ const SupportPage: React.FC = () => {
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'The Open Draft',
-        image: SITE_URL + '/images/logo-dark.png',
+        image: SITE_URL + '/images/tod-mark.png',
         description: `One-time Support - ₹${serverSelection.amount}`,
         order_id: orderData.orderId,
         prefill: {
@@ -260,7 +260,7 @@ const SupportPage: React.FC = () => {
         key: subscriptionData.keyId,
         subscription_id: subscriptionData.subscriptionId,
         name: 'The Open Draft',
-        image: SITE_URL + '/images/logo-dark.png',
+        image: SITE_URL + '/images/tod-mark.png',
         description: `${serverSelection.planType.charAt(0).toUpperCase() + serverSelection.planType.slice(1)} ${subscriptionData.billingCycle.charAt(0).toUpperCase() + subscriptionData.billingCycle.slice(1)} Subscription - ₹${serverSelection.amount}/${subscriptionData.billingCycle === 'weekly' ? 'week' : 'month'}`,
         prefill: {
           name: user?.name || '',

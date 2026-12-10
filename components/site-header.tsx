@@ -33,7 +33,7 @@ export function SiteHeader() {
           <Link href="/" aria-label="Home" className="inline-flex items-center">
             <span className="place-items-center">
               <Image
-                src="/images/logo-dark.png"
+                src="/images/tod-mark.png"
                 alt="The Open Draft logo"
                 className="rounded-xl"
                 width={40}

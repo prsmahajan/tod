@@ -8,7 +8,7 @@ export default function FeedingMarquee({ records }: { records: FeaturedPhoto[] }
   const strip = useRef<HTMLUListElement>(null);
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [cardWidth, setCardWidth] = useState(0);
+  const [stripWidth, setStripWidth] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(0);
 
   useEffect(() => {
@@ -16,11 +16,11 @@ export default function FeedingMarquee({ records }: { records: FeaturedPhoto[] }
     const list = strip.current;
     if (!element || !list) return;
     const resize = new ResizeObserver(() => {
-      setCardWidth((list.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0);
+      setStripWidth(list.offsetWidth);
       setViewportWidth(element.clientWidth);
     });
     resize.observe(element);
-    if (list.firstElementChild) resize.observe(list.firstElementChild);
+    resize.observe(list);
 
     const visibility = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
     visibility.observe(element);
@@ -30,10 +30,9 @@ export default function FeedingMarquee({ records }: { records: FeaturedPhoto[] }
     };
   }, []);
 
-  const canPlay = records.length > 1 && cardWidth > 0;
+  const canPlay = records.length > 0 && stripWidth > 0;
   const active = canPlay && !paused;
-  const unitWidth = (cardWidth + 16) * records.length;
-  const copies = active ? Math.max(1, Math.ceil(viewportWidth / unitWidth)) : 1;
+  const copies = active ? Math.max(1, Math.ceil(viewportWidth / stripWidth)) : 1;
   const renderCards = () => records.map(record => (
     <li key={record.id} className="feeding-marquee-card">
       <FeedingRecordCard record={record} />
@@ -60,7 +59,7 @@ export default function FeedingMarquee({ records }: { records: FeaturedPhoto[] }
         tabIndex={canPlay ? 0 : undefined} role="region" aria-label="Verified feeding photographs"
         onTouchStart={() => setPaused(true)}>
         <div className="feeding-marquee-track" data-visible={visible}
-          style={{ animationDuration: `${Math.max(12, unitWidth * copies / 36)}s` }}>
+          style={{ animationDuration: `${Math.max(12, stripWidth * copies / 36)}s` }}>
           <ul ref={strip} className="feeding-marquee-strip">
             {renderCards()}
           </ul>

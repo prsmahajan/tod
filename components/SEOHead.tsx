@@ -13,7 +13,7 @@ interface SEOProps {
 export function generateSEO({
   title,
   description,
-  image = '/images/logo-dark.png',
+  image = '/images/tod-mark.png',
   url,
   type = 'website',
   publishedTime,
