@@ -86,11 +86,11 @@ export async function getRecord(collection: Collection, id: string) {
   return record.document;
 }
 
-export async function createRecord(collection: Collection, id: string, data: Data, createdAt?: Date) {
+export async function createRecord(collection: Collection, id: string, data: Data) {
   try {
     const [record] = await prisma.$queryRaw<RecordRow[]>`
-      INSERT INTO tod_records (collection, id, payload, created_at)
-      VALUES (${collection}, ${id}, ${JSON.stringify(data)}::jsonb, coalesce(${createdAt ?? null}::timestamptz, now())) RETURNING *
+      INSERT INTO tod_records (collection, id, payload)
+      VALUES (${collection}, ${id}, ${JSON.stringify(data)}::jsonb) RETURNING *
     `;
     return mapRecord(record);
   } catch (error) {

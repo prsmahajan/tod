@@ -218,7 +218,7 @@ export default function DashboardOverview() {
                   </p>
                   <p className="text-xs text-[var(--color-text-secondary)]">
                     {new Date(transaction.$createdAt).toLocaleDateString()}{' · '}
-                    {transaction.provider === 'kofi' ? 'Ko-fi' : transaction.planType}
+                    {transaction.planType || (transaction.provider ? 'External payment' : null)}
                     {transaction.refundedAmount ? ` · ${contributionStatus(transaction)}` : ''}
                   </p>
                 </div>

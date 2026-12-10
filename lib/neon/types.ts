@@ -9,7 +9,7 @@ export interface Transaction {
   userName: string;
   amount: number;
   currency?: string;
-  provider?: 'kofi';
+  provider?: string;
   providerPaymentId?: string;
   refundedAmount?: number;
   type: 'one-time' | 'subscription';

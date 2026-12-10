@@ -28,6 +28,9 @@ export function parseGuestOrderRequest(value: unknown): GuestOrderRequest {
   if (!DONATION_PLANS.includes(body.planType as DonationPlan)) {
     throw new Error('Invalid donation plan');
   }
+  if (body.currency !== undefined && body.currency !== 'INR') {
+    throw new Error('Razorpay donations are available in INR only');
+  }
 
   const planType = body.planType as DonationPlan;
   return {

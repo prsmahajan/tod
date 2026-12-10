@@ -9,7 +9,7 @@ import Script from 'next/script';
 import { DONATION_AMOUNTS_INR, getDonationAmount } from '@/lib/donations/public-rules';
 import { isSafeSupportReference } from '@/lib/razorpay/public-status';
 import { toast } from 'sonner';
-import { detectUserLocationClient } from '@/lib/geolocation';
+import { getPlanDetails } from '@/lib/razorpay/plans';
 import {
   type CheckoutFailureCode,
   trackPublicEvent,
@@ -39,11 +39,9 @@ interface SupportCardProps {
   onSupport: (amount: number, planType: PlanType) => void;
   pendingPlan: DonationPlan | null;
   paymentMode: PaymentMode;
-  currencySymbol?: string;
-  isInternational?: boolean;
 }
 
-const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description, popular, onSupport, pendingPlan, paymentMode, currencySymbol = '₹', isInternational = false }) => {
+const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description, popular, onSupport, pendingPlan, paymentMode }) => {
   const [displayAmount, setDisplayAmount] = React.useState(amount);
   const [isAnimating, setIsAnimating] = React.useState(false);
 
@@ -68,7 +66,7 @@ const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description
     <div className={`border rounded-lg p-8 text-center transition-all duration-300 relative ${popular ? 'border-[var(--color-accent)] scale-105 bg-[var(--color-card-bg)]' : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:bg-[var(--color-card-bg)] hover:border-[var(--color-text-secondary)]'}`}>
       <p className="text-xs uppercase tracking-widest text-[var(--color-text-secondary)] mb-2">{planLabels[planType]}</p>
       <p className={`font-heading text-5xl font-extrabold text-[var(--color-text-primary)] transition-opacity duration-300 ${isAnimating ? 'opacity-0' : 'opacity-100'}`}>
-        {currencySymbol}{displayAmount}
+        ₹{displayAmount}
       </p>
       {paymentMode === 'subscribe' && (
         <p className="text-xs text-[var(--color-text-secondary)] mt-1">per cycle (auto-debit)</p>
@@ -87,7 +85,7 @@ const SupportCard: React.FC<SupportCardProps> = ({ amount, planType, description
         aria-busy={pendingPlan === planType}
         className={`mt-6 w-full px-6 py-3 font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${popular ? 'bg-[var(--color-text-primary)] text-[var(--color-bg)] hover:opacity-90' : 'bg-transparent border border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-text-primary)] hover:text-[var(--color-bg)]'}`}
       >
-        {pendingPlan === planType ? <Spinner label="Opening checkout" /> : isInternational ? 'Donate via Ko-fi' : paymentMode === 'subscribe' ? 'Start recurring support' : 'Donate'}
+        {pendingPlan === planType ? <Spinner label="Opening checkout" /> : paymentMode === 'subscribe' ? 'Start recurring support' : 'Donate'}
       </button>
     </div>
   );
@@ -100,56 +98,17 @@ const SupportPage: React.FC = () => {
   const [pendingPlan, setPendingPlan] = useState<DonationPlan | null>(null);
   const isProcessing = pendingPlan !== null;
   const checkoutInProgress = useRef(false);
-  const currencySelected = useRef(false);
-  const [isIndia, setIsIndia] = useState(true);
-  const [currencySymbol, setCurrencySymbol] = useState('₹');
   const [customAmount, setCustomAmount] = useState('');
   const [customAmountError, setCustomAmountError] = useState('');
-  
-  const kofiUsername = process.env.NEXT_PUBLIC_KOFI_USERNAME || 'theopendraft';
 
-  // Detect user location on mount
   useEffect(() => {
-    if (window.location.hash === '#recurring') {
-      currencySelected.current = true;
-      setPaymentMode('subscribe');
-    }
-    async function detectLocation() {
-      try {
-        const location = await detectUserLocationClient();
-        if (!currencySelected.current) {
-          setIsIndia(location.isIndia);
-          setCurrencySymbol(location.isIndia ? '₹' : '$');
-        }
-      } catch (error) {
-        console.error('[Support Page] Failed to detect location:', error);
-      }
-    }
-    detectLocation();
+    if (window.location.hash === '#recurring') setPaymentMode('subscribe');
   }, []);
 
-  // Base amounts in INR and USD
-  const oneTimeAmountsINR = DONATION_AMOUNTS_INR;
-  const oneTimeAmountsUSD = { seedling: 5, sprout: 10, tree: 25 };
-  const subscriptionAmountsINR: Record<BillingCycle, Record<PlanType, number>> = {
-    weekly: { seedling: 29, sprout: 99, tree: 199 },
-    monthly: { seedling: 79, sprout: 499, tree: 999 },
-  };
-  const subscriptionAmountsUSD: Record<BillingCycle, Record<PlanType, number>> = {
-    weekly: { seedling: 3, sprout: 5, tree: 10 },
-    monthly: { seedling: 5, sprout: 10, tree: 25 },
-  };
-
-  // Get base amounts based on location and payment mode
-  const baseAmounts = paymentMode === 'one-time'
-    ? (isIndia ? oneTimeAmountsINR : oneTimeAmountsUSD)
-    : (isIndia ? subscriptionAmountsINR[billingCycle] : subscriptionAmountsUSD[billingCycle]);
-
-  // Current amounts to display
-  const currentAmounts = {
-    seedling: baseAmounts.seedling,
-    sprout: baseAmounts.sprout,
-    tree: baseAmounts.tree,
+  const currentAmounts = paymentMode === 'one-time' ? DONATION_AMOUNTS_INR : {
+    seedling: getPlanDetails('seedling', billingCycle).amount,
+    sprout: getPlanDetails('sprout', billingCycle).amount,
+    tree: getPlanDetails('tree', billingCycle).amount,
   };
 
   function beginCheckout(plan: DonationPlan) {
@@ -204,7 +163,7 @@ const SupportPage: React.FC = () => {
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'The Open Draft',
-        description: `One-time Support - ${currencySymbol}${serverSelection.amount}`,
+        description: `One-time Support - ₹${serverSelection.amount}`,
         order_id: orderData.orderId,
         prefill: {
           name: user?.name || '',
@@ -297,7 +256,7 @@ const SupportPage: React.FC = () => {
         key: subscriptionData.keyId,
         subscription_id: subscriptionData.subscriptionId,
         name: 'The Open Draft',
-        description: `${serverSelection.planType.charAt(0).toUpperCase() + serverSelection.planType.slice(1)} ${subscriptionData.billingCycle.charAt(0).toUpperCase() + subscriptionData.billingCycle.slice(1)} Subscription - ${currencySymbol}${serverSelection.amount}/${subscriptionData.billingCycle === 'weekly' ? 'week' : 'month'}`,
+        description: `${serverSelection.planType.charAt(0).toUpperCase() + serverSelection.planType.slice(1)} ${subscriptionData.billingCycle.charAt(0).toUpperCase() + subscriptionData.billingCycle.slice(1)} Subscription - ₹${serverSelection.amount}/${subscriptionData.billingCycle === 'weekly' ? 'week' : 'month'}`,
         prefill: {
           name: user?.name || '',
           email: user?.email || '',
@@ -330,18 +289,8 @@ const SupportPage: React.FC = () => {
     }
   };
 
-  const handleKofiPayment = () => {
-    window.location.assign(`https://ko-fi.com/${encodeURIComponent(kofiUsername)}`);
-  };
-
   const handleSupport = (amount: number, planType: PlanType) => {
     trackPublicEvent('amount_selected', { planType, amount });
-
-    // For international users (USD), use Ko-fi
-    if (!isIndia) {
-      handleKofiPayment();
-      return;
-    }
 
     if (!canOpenRazorpay({ planType, amount })) return;
 
@@ -379,73 +328,37 @@ const SupportPage: React.FC = () => {
           <header className="text-center max-w-3xl mx-auto">
             <h1 className="font-heading text-4xl md:text-6xl font-extrabold text-[var(--color-text-primary)]">Support Stray Animal Feeding</h1>
             <p className="mt-4 text-lg text-[var(--color-text-secondary)]">
-              Choose a one-time contribution or recurring support. A TOD account is not required. Approved feeding records remain public while contribution totals are paused for historical currency verification.
+              Give once or set up recurring support in Indian rupees (INR). A TOD account is not required. Approved feeding records remain public while contribution totals are paused for historical currency verification.
             </p>
-            <label className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 text-sm text-[var(--color-text-secondary)]">
-              Payment currency
-              <select
-                value={isIndia ? 'INR' : 'USD'}
-                disabled={isProcessing}
-                onChange={(event) => {
-                  currencySelected.current = true;
-                  const india = event.target.value === 'INR';
-                  setIsIndia(india);
-                  setCurrencySymbol(india ? '₹' : '$');
-                  setPaymentMode('one-time');
-                  setCustomAmountError('');
-                }}
-                className="min-h-11 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3"
-              >
-                <option value="INR">INR (₹) · Razorpay</option>
-                <option value="USD">USD ($) · Ko-fi</option>
-              </select>
-            </label>
           </header>
         </AnimatedSection>
 
-        {/* Payment Mode Toggle: One-time vs Subscribe (only for Indian users) */}
-        {isIndia ? (
-          <AnimatedSection>
-            <div className="mt-10 max-w-md mx-auto relative p-1 rounded-full border border-[var(--color-border)] bg-[var(--color-card-bg)]">
-              <div
-                className="absolute top-1 bottom-1 w-[calc(50%-4px)] bg-[var(--color-text-primary)] rounded-full transition-all duration-500 ease-out"
-                style={{ left: paymentMode === 'one-time' ? '4px' : 'calc(50%)' }}
-              />
-              <div className="relative flex">
-                <button
-                  onClick={() => setPaymentMode('one-time')}
-                  disabled={isProcessing}
-                  aria-pressed={paymentMode === 'one-time'}
-                  className={`w-1/2 py-3 text-sm font-medium rounded-full transition-colors duration-500 z-10 cursor-pointer disabled:cursor-not-allowed ${paymentMode === 'one-time' ? 'text-[var(--color-bg)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
-                >
-                  One-time Donation
-                </button>
-                <button
-                  onClick={() => setPaymentMode('subscribe')}
-                  disabled={isProcessing}
-                  aria-pressed={paymentMode === 'subscribe'}
-                  className={`w-1/2 py-3 text-sm font-medium rounded-full transition-colors duration-500 z-10 cursor-pointer disabled:cursor-not-allowed ${paymentMode === 'subscribe' ? 'text-[var(--color-bg)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
-                >
-                  Subscribe (Auto-pay)
-                </button>
-              </div>
+        <AnimatedSection>
+          <div className="mt-10 max-w-md mx-auto relative p-1 rounded-full border border-[var(--color-border)] bg-[var(--color-card-bg)]">
+            <div
+              className="absolute top-1 bottom-1 w-[calc(50%-4px)] bg-[var(--color-text-primary)] rounded-full transition-all duration-500 ease-out"
+              style={{ left: paymentMode === 'one-time' ? '4px' : 'calc(50%)' }}
+            />
+            <div className="relative flex">
+              <button
+                onClick={() => setPaymentMode('one-time')}
+                disabled={isProcessing}
+                aria-pressed={paymentMode === 'one-time'}
+                className={`w-1/2 py-3 text-sm font-medium rounded-full transition-colors duration-500 z-10 cursor-pointer disabled:cursor-not-allowed ${paymentMode === 'one-time' ? 'text-[var(--color-bg)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
+              >
+                One-time Donation
+              </button>
+              <button
+                onClick={() => setPaymentMode('subscribe')}
+                disabled={isProcessing}
+                aria-pressed={paymentMode === 'subscribe'}
+                className={`w-1/2 py-3 text-sm font-medium rounded-full transition-colors duration-500 z-10 cursor-pointer disabled:cursor-not-allowed ${paymentMode === 'subscribe' ? 'text-[var(--color-bg)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
+              >
+                Subscribe (Auto-pay)
+              </button>
             </div>
-          </AnimatedSection>
-        ) : (
-          <AnimatedSection>
-            <div className="mt-10 max-w-md mx-auto text-center">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--color-card-bg)] border border-[var(--color-border)]">
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M23.881 8.948c-.773-4.085-4.859-4.593-4.859-4.593H.723c-.604 0-.679.798-.679.798s-.082 7.324-.022 11.822c.164 2.424 2.586 2.672 2.586 2.672s8.267-.023 11.966-.049c2.438-.426 2.683-2.566 2.658-3.734 4.352.24 7.422-2.831 6.649-6.916zm-11.062 3.511c-1.246 1.453-4.011 3.976-4.011 3.976s-.121.119-.31.023c-.076-.057-.108-.09-.108-.09-.443-.441-3.368-3.049-4.034-3.954-.709-.965-1.041-2.7-.091-3.71.951-1.01 3.005-1.086 4.363.407 0 0 1.565-1.782 3.468-.963 1.904.82 1.832 3.011.723 4.311z"/>
-                </svg>
-                <span className="text-sm font-medium text-[var(--color-text-primary)]">Powered by Ko-fi</span>
-              </div>
-              <p className="mt-3 text-xs text-[var(--color-text-secondary)]">
-                The amounts below are suggestions. Choose your amount on Ko-fi.
-              </p>
-            </div>
-          </AnimatedSection>
-        )}
+          </div>
+        </AnimatedSection>
 
         {/* Billing Cycle Toggle (only for subscriptions) */}
         {paymentMode === 'subscribe' && (
@@ -488,9 +401,7 @@ const SupportPage: React.FC = () => {
               description="A small contribution toward ongoing stray animal feeding."
               onSupport={handleSupport}
               pendingPlan={pendingPlan}
-              paymentMode={isIndia ? paymentMode : 'one-time'}
-              currencySymbol={currencySymbol}
-              isInternational={!isIndia}
+              paymentMode={paymentMode}
             />
             <SupportCard
               amount={currentAmounts.sprout}
@@ -499,9 +410,7 @@ const SupportPage: React.FC = () => {
               popular
               onSupport={handleSupport}
               pendingPlan={pendingPlan}
-              paymentMode={isIndia ? paymentMode : 'one-time'}
-              currencySymbol={currencySymbol}
-              isInternational={!isIndia}
+              paymentMode={paymentMode}
             />
             <SupportCard
               amount={currentAmounts.tree}
@@ -509,14 +418,12 @@ const SupportPage: React.FC = () => {
               description="Support toward keeping feeding rounds consistent."
               onSupport={handleSupport}
               pendingPlan={pendingPlan}
-              paymentMode={isIndia ? paymentMode : 'one-time'}
-              currencySymbol={currencySymbol}
-              isInternational={!isIndia}
+              paymentMode={paymentMode}
             />
           </div>
         </AnimatedSection>
 
-        {isIndia && paymentMode === 'one-time' && (
+        {paymentMode === 'one-time' && (
           <AnimatedSection>
             <form noValidate onSubmit={handleCustomSupport} className="mx-auto mt-10 max-w-md rounded-lg border border-[var(--color-border)] bg-[var(--color-card-bg)] p-6 sm:p-8">
               <label

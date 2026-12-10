@@ -65,7 +65,7 @@ export default function ContributionsPage() {
         My Contributions
       </h1>
       <p className="mt-2 text-[var(--color-text-secondary)]">
-        Track your donations and subscription payments. Ko-fi payments appear when the checkout email matches your verified account email.
+        Track your donations and subscription payments.
       </p>
 
       {/* Summary Cards */}
@@ -149,9 +149,9 @@ export default function ContributionsPage() {
                 <div>
                   <p className="text-sm font-medium text-[var(--color-text-primary)]">
                     {transaction.type === 'subscription' ? 'Subscription Payment' : 'One-time Donation'}
-                    {(transaction.provider === 'kofi' || transaction.planType) && (
+                    {(transaction.planType || transaction.provider) && (
                       <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-[var(--color-bg)] text-[var(--color-text-secondary)]">
-                        {transaction.provider === 'kofi' ? 'Ko-fi' : transaction.planType}
+                        {transaction.planType || 'External payment'}
                       </span>
                     )}
                   </p>

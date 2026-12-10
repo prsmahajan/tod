@@ -46,6 +46,14 @@ test("Razorpay subscriptions reject non-INR currency at the server boundary", ()
   }), /INR/);
 });
 
+test("Razorpay one-time orders reject non-INR requests instead of creating an INR order", () => {
+  assert.throws(() => parseGuestOrderRequest({
+    planType: "custom",
+    customAmount: 137,
+    currency: "USD",
+  }), /INR/);
+});
+
 test("custom one-time amounts stay inside the server-owned limits", () => {
   assert.deepEqual(parseGuestOrderRequest({
     planType: "custom",

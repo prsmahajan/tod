@@ -27,6 +27,14 @@ test("legacy pay links permanently redirect into the supported donation flow", a
   assert.equal(activePublicSources.includes('currency: "USD"'), false);
 });
 
+test("new donations always show the Razorpay INR flow without a currency selector", () => {
+  const page = read("../app/support/page.tsx");
+  assert.doesNotMatch(page, /Ko-fi|kofi|detectUserLocationClient|Payment currency/i);
+  assert.match(page, /Razorpay/);
+  assert.match(page, /Choose a custom amount/);
+  assert.match(page, /Subscribe \(Auto-pay\)/);
+});
+
 test("unauthenticated subscription verification methods are archived before any provider or database work", async () => {
   const route = await import("../app/api/razorpay/verify-subscription/route") as Record<string, unknown>;
   for (const method of ["GET", "POST", "PUT"] as const) {
