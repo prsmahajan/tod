@@ -112,6 +112,7 @@ RAZORPAY_LIVE_KEY=               # Server-side live secret key
 NEXT_PUBLIC_RAZORPAY_KEY_ID=     # Public checkout key ID
 RAZORPAY_PLAN_ID=                # Monthly plan ID
 RAZORPAY_WEBHOOK_SECRET=         # Separate webhook signing secret
+OPENAI_API_KEY=                  # Server-only key for the GPT-6 Luna chatbot
 ```
 
 ---

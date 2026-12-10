@@ -1,59 +1,89 @@
+import OpenAI from 'openai';
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenAI } from '@google/genai';
+import { CHAT_MODEL, chatFallback, chatInstructions, parseChatRequest, publicChatAnswer } from '@/lib/chat';
+import { checkRateLimit } from '@/lib/rate-limit';
+
+const encoder = new TextEncoder();
 
 export async function POST(req: NextRequest) {
+  const chat = parseChatRequest(await req.json().catch(() => null));
+  if (!chat) return NextResponse.json({ error: 'Enter a message of up to 1,000 characters.' }, { status: 400 });
+
+  const wantsStream = req.headers.get('accept') === 'text/plain';
+  const respond = (response: string, source: string) => {
+    const headers = { 'Cache-Control': 'no-store', 'X-Chat-Source': source };
+    return wantsStream
+      ? new Response(response, { headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' } })
+      : NextResponse.json({ response }, { headers });
+  };
+
+  const quickAnswer = publicChatAnswer(chat.message);
+  if (quickAnswer) return respond(quickAnswer, 'faq');
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return respond(chatFallback, 'site-guide');
+
+  const ip = req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   try {
-    const { message } = await req.json();
+    if (!(await checkRateLimit(`chat:${ip}`)).success) {
+      return NextResponse.json({ error: 'Too many messages. Please wait a moment and try again.' }, { status: 429 });
+    }
+    const client = new OpenAI({ apiKey, maxRetries: 0 });
+    const signal = AbortSignal.any([req.signal, AbortSignal.timeout(15_000)]);
+    const input = {
+      model: CHAT_MODEL,
+      instructions: chatInstructions,
+      input: [...chat.history, { role: 'user' as const, content: chat.message }],
+      reasoning: { effort: 'none' as const },
+      max_output_tokens: 320,
+      store: false,
+    };
 
-    if (!message) {
-      return NextResponse.json(
-        { error: 'Message is required' },
-        { status: 400 }
-      );
+    if (!wantsStream) {
+      const result = await client.responses.create(input, { signal });
+      return result.output_text.trim() ? respond(result.output_text, CHAT_MODEL) : respond(chatFallback, 'site-guide');
     }
 
-    // Check if API key is configured
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json(
-        { response: "The chatbot is not fully configured yet. Please add GEMINI_API_KEY to your .env.local file. In the meantime, explore our Impact, Mission, and Support pages to learn more!" },
-        { status: 200 }
-      );
-    }
-
-    // Initialize Gemini AI using the exact same approach as eden
-    const ai = new GoogleGenAI({ apiKey });
-
-    const systemInstruction = `You are tod;, a friendly, calm, and compassionate AI assistant for 'The Open Draft' (tod), a community initiative helping stray animals in India. Your purpose is to provide helpful information about our work.
-Our core activities are:
-1.  **Feeding**: Organizing regular feeding drives.
-2.  **Shelter**: Building temporary, safe shelters.
-3.  **Care**: Providing medical first-aid, vaccinations, and arranging vet visits.
-4.  **Awareness**: Educating the public on responsible pet ownership and compassion.
-You are NOT an NGO, but a community of volunteers. All donations are used directly for on-the-ground action, and this is tracked transparently.
-Always be kind and supportive. If asked about specific animal needs, you can explain what we generally do (like arranging vet care) but clarify you cannot give medical advice and that a local vet should be consulted. Guide users to our 'Support' or 'Mission' pages for more details. Keep answers concise but informative.
-
-**Safety Guardrail:** If a user uses abusive, hateful, or inappropriate language, do not engage or mirror their tone. Instead, respond politely one time with a message like: "I'm here to help with questions about our mission to support stray animals. I can't engage with that kind of language, but I'm happy to answer any questions you have about our work." Then, do not respond to further abusive messages.`;
-
-    // Use the exact same API call as eden
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: message,
-      config: {
-        systemInstruction,
+    const events = await client.responses.create({ ...input, stream: true }, { signal });
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        let sent = false;
+        try {
+          for await (const event of events) {
+            if (event.type === 'response.failed' || event.type === 'error') throw new Error('Chat stream failed');
+            if (event.type === 'response.output_text.delta' || event.type === 'response.refusal.delta') {
+              if (!event.delta) continue;
+              controller.enqueue(encoder.encode(event.delta));
+              sent = true;
+            }
+          }
+          if (cancelled) return;
+          if (!sent) controller.enqueue(encoder.encode(chatFallback));
+          controller.close();
+        } catch {
+          if (cancelled) return;
+          if (!sent) {
+            controller.enqueue(encoder.encode(chatFallback));
+            controller.close();
+          } else {
+            controller.error(new Error('The reply was interrupted.'));
+          }
+        }
+      },
+      cancel() {
+        cancelled = true;
+        events.controller.abort();
       },
     });
-
-    const text = response.text ?? "Sorry, I'm having trouble with that request.";
-
-    return NextResponse.json({ response: text });
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store, no-transform',
+        'X-Chat-Source': CHAT_MODEL,
+      },
+    });
   } catch (error) {
-    console.error('Error in chat API:', error);
-
-    // Return a friendly error message
-    return NextResponse.json(
-      { response: "Sorry, I'm having trouble connecting right now. Please try again later." },
-      { status: 200 }
-    );
+    console.warn('Chat provider unavailable', error instanceof OpenAI.APIError ? error.status : undefined);
+    return respond(chatFallback, 'site-guide');
   }
 }

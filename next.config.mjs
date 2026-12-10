@@ -34,6 +34,10 @@ const nextConfig = {
   // Security headers
   async headers() {
     return [
+      ...['/app/:path*', '/login', '/signup', '/auth/:path*', '/reset/:path*', '/support/success'].map(source => ({
+        source,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      })),
       {
         source: '/:path*',
         headers: [

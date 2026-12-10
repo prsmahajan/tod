@@ -11,6 +11,7 @@ import { ThemeProvider } from "@/components/ThemeProvider"
 import { AuthProvider } from "@/lib/neon/auth"
 import { ThemedToaster } from "@/components/ui/themed-toast"
 import { ROOT_METADATA_COPY } from "@/lib/homepage/content"
+import { SITE_URL } from "@/lib/site-url"
 import { buildRootMetadata } from "@/lib/homepage/metadata"
 
 export const viewport: Viewport = {
@@ -65,8 +66,8 @@ export default function RootLayout({
               "@type": "Organization",
               "name": "The Open Draft",
               "alternateName": ["TOD", "todr.in", "The Open Draft"],
-              "url": "https://theopendraft.com",
-              "logo": "https://theopendraft.com/images/logo-dark.png",
+              "url": SITE_URL,
+              "logo": SITE_URL + "/images/logo-dark.png",
               "description": ROOT_METADATA_COPY.description,
               "sameAs": [
                 "https://todr.in"
@@ -75,7 +76,7 @@ export default function RootLayout({
               "contactPoint": {
                 "@type": "ContactPoint",
                 "contactType": "customer support",
-                "url": "https://theopendraft.com/contact"
+                "url": SITE_URL + "/contact"
               }
             })
           }}
@@ -88,14 +89,14 @@ export default function RootLayout({
               "@type": "WebSite",
               "name": "The Open Draft",
               "alternateName": ["TOD", "todr.in"],
-              "url": "https://theopendraft.com",
+              "url": SITE_URL,
               "description": ROOT_METADATA_COPY.openGraphDescription,
               "publisher": {
                 "@type": "Organization",
                 "name": "The Open Draft",
                 "logo": {
                   "@type": "ImageObject",
-                  "url": "https://theopendraft.com/images/logo-dark.png"
+                  "url": SITE_URL + "/images/logo-dark.png"
                 }
               },
             })

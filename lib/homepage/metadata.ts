@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { SITE_URL } from "../site-url";
 import { ROOT_METADATA_COPY } from "./content";
 
 export function buildRootMetadata(): Metadata {
   return {
-    metadataBase: new URL("https://theopendraft.com"),
+    metadataBase: new URL(SITE_URL),
     title: {
       default: ROOT_METADATA_COPY.title,
       template: "%s | The Open Draft (TOD)",
@@ -21,7 +22,7 @@ export function buildRootMetadata(): Metadata {
     openGraph: {
       type: "website",
       locale: "en_IN",
-      url: "https://theopendraft.com",
+      url: SITE_URL,
       siteName: "The Open Draft",
       title: ROOT_METADATA_COPY.openGraphTitle,
       description: ROOT_METADATA_COPY.openGraphDescription,
@@ -55,6 +56,7 @@ export function buildRootMetadata(): Metadata {
     alternates: {
       canonical: "./",
     },
+    icons: { icon: "/favicon.ico?v=tod-mark" },
     category: "nonprofit",
   };
 }

@@ -1,250 +1,186 @@
 "use client";
 
-import { Spinner } from '@/components/ui/spinner';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
+import { ChatReply } from './ChatReply';
+import { Spinner } from '@/components/ui/spinner';
 import { useInertRegion } from '@/lib/accessibility/inert-region';
+import { CHAT_MESSAGE_LIMIT } from '@/lib/chat';
 
-interface Message {
-  id: string;
-  text: string;
-  sender: 'user' | 'bot';
-}
+type Message = { id: string; text: string; sender: 'user' | 'bot' };
+const suggestedQuestions = ['How can I donate?', 'Where can I see feeding updates?'];
 
-const Chatbot: React.FC = () => {
+export default function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [showTooltip, setShowTooltip] = useState(false);
-  const [hasScrolled, setHasScrolled] = useState(false);
-  const [hasPlayedSound, setHasPlayedSound] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
+  const [error, setError] = useState('');
+  const lastPrompt = useRef<{ question: string; history: Message[] } | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const transcriptRef = useRef<HTMLDivElement>(null);
   const chatbotPanelRef = useInertRegion<HTMLDivElement>(!isOpen);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  useEffect(scrollToBottom, [messages]);
+  useEffect(() => {
+    if (isOpen) inputRef.current?.focus();
+  }, [isOpen]);
 
   useEffect(() => {
-    if (isOpen && messages.length === 0) {
-      setMessages([
-        { id: 'initial', text: "Hello! I'm tod; your assistant. How can I help you learn about our initiative for stray animals?", sender: 'bot' }
-      ]);
-    }
-  }, [isOpen, messages.length]);
+    const transcript = transcriptRef.current;
+    if (transcript) transcript.scrollTop = transcript.scrollHeight;
+  }, [messages, isLoading, error]);
 
-  const playClinkSound = () => {
-    try {
-      if (!audioContextRef.current) {
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      }
+  useEffect(() => () => request.current?.abort(), []);
 
-      const audioContext = audioContextRef.current;
+  function close() {
+    setIsOpen(false);
+    toggleRef.current?.focus();
+  }
 
-      // Create two tones for a "clink" effect
-      const playTone = (frequency: number, startTime: number, duration: number) => {
-        const oscillator = audioContext.createOscillator();
-        const gainNode = audioContext.createGain();
-
-        oscillator.connect(gainNode);
-        gainNode.connect(audioContext.destination);
-
-        oscillator.frequency.value = frequency;
-        oscillator.type = 'triangle';
-
-        // Envelope for natural sound
-        gainNode.gain.setValueAtTime(0, startTime);
-        gainNode.gain.linearRampToValueAtTime(0.15, startTime + 0.005);
-        gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-
-        oscillator.start(startTime);
-        oscillator.stop(startTime + duration);
-      };
-
-      const currentTime = audioContext.currentTime;
-      playTone(1200, currentTime, 0.08);
-      playTone(1800, currentTime + 0.04, 0.08);
-    } catch (error) {
-      console.log('Audio play failed:', error);
-    }
-  };
-
-  // Initialize audio and play sound on mount
-  useEffect(() => {
-    const initAndPlayAudio = () => {
-      if (!audioContextRef.current) {
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      }
-
-      // Play sound after a short delay
-      setTimeout(() => {
-        if (!hasPlayedSound) {
-          playClinkSound();
-          setHasPlayedSound(true);
-          // Show tooltip after sound
-          setShowTooltip(true);
-        }
-      }, 1500);
-    };
-
-    // Initialize on any user interaction
-    document.addEventListener('click', initAndPlayAudio, { once: true });
-    document.addEventListener('touchstart', initAndPlayAudio, { once: true });
-
-    return () => {
-      document.removeEventListener('click', initAndPlayAudio);
-      document.removeEventListener('touchstart', initAndPlayAudio);
-    };
-  }, [hasPlayedSound]);
-
-  // Handle scroll to hide tooltip
-  useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 50) {
-        setHasScrolled(true);
-        setShowTooltip(false);
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const handleSend = async () => {
-    if (input.trim() === '' || isLoading) return;
-
-    const userMessage: Message = { id: Date.now().toString(), text: input, sender: 'user' };
-    setMessages(prev => [...prev, userMessage]);
+  async function send(question: string, history = messages, retry = false) {
+    const message = question.trim();
+    if (!message || request.current) return;
+    const userMessage: Message = { id: crypto.randomUUID(), text: message, sender: 'user' };
+    const replyId = crypto.randomUUID();
+    const pending = new AbortController();
+    request.current = pending;
+    lastPrompt.current = { question: message, history };
+    if (!retry) setMessages(previous => [...previous, userMessage]);
     setInput('');
+    setError('');
     setIsLoading(true);
 
     try {
-      // Call the Gemini API via your backend API route
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ message: input }),
+        headers: { 'Content-Type': 'application/json', Accept: 'text/plain' },
+        body: JSON.stringify({
+          message,
+          history: history.slice(-6).map(item => ({
+            role: item.sender === 'bot' ? 'assistant' : 'user',
+            content: item.text.slice(0, 2000),
+          })),
+        }),
+        signal: AbortSignal.any([pending.signal, AbortSignal.timeout(18_000)]),
       });
-
       if (!response.ok) {
-        throw new Error('Failed to get response');
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error || 'Could not load a reply.');
       }
 
-      const data = await response.json();
+      const contentType = response.headers.get('Content-Type') || '';
+      if (contentType.includes('application/json')) {
+        const result = await response.json();
+        if (typeof result.response !== 'string' || !result.response.trim()) throw new Error('No reply received.');
+        setMessages(previous => [...previous, { id: replyId, text: result.response, sender: 'bot' }]);
+        return;
+      }
+      if (!response.body) throw new Error('No reply received.');
 
-      const botMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: data.response ?? "Sorry, I'm having trouble with that request.",
-        sender: 'bot'
-      };
-      setMessages(prev => [...prev, botMessage]);
-    } catch (error) {
-      console.error('Error fetching response:', error);
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: "Sorry, I'm having trouble connecting right now. Please try again later.",
-        sender: 'bot'
-      };
-      setMessages(prev => [...prev, errorMessage]);
+      let text = '';
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        text += value;
+        const current = text;
+        setMessages(previous => previous.at(-1)?.id === replyId
+          ? [...previous.slice(0, -1), { id: replyId, text: current, sender: 'bot' }]
+          : [...previous, { id: replyId, text: current, sender: 'bot' }]);
+      }
+      if (!text.trim()) throw new Error('No reply received.');
+    } catch (cause) {
+      if (!pending.signal.aborted) {
+        setMessages(previous => previous.filter(item => item.id !== replyId));
+        setError(cause instanceof Error && cause.name === 'TimeoutError'
+          ? 'The reply took too long.'
+          : cause instanceof Error && cause.message.startsWith('Too many messages')
+            ? cause.message
+            : 'Could not load a reply.');
+      }
     } finally {
+      request.current = null;
       setIsLoading(false);
     }
-  };
+  }
 
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      handleSend();
-    }
-  };
-
-  const handleToggleChatbot = () => {
-    playClinkSound();
-    setIsOpen(!isOpen);
-  };
+  const waitingForReply = isLoading && messages.at(-1)?.sender !== 'bot';
 
   return (
     <>
-      <div className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50">
-        {/* Tooltip */}
-        {!hasScrolled && (
-          <div
-            className={`absolute bottom-full right-0 mb-2 px-3 py-2 bg-[var(--color-text-primary)] text-[var(--color-bg)] text-sm rounded-lg shadow-lg whitespace-nowrap transition-all duration-500 ease-out ${showTooltip ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}
-          >
-            confused? ask me here
-            <div className="absolute top-full right-4 w-0 h-0 border-l-8 border-r-8 border-t-8 border-l-transparent border-r-transparent border-t-[var(--color-text-primary)]"></div>
-          </div>
-        )}
-
-        <button
-          onClick={handleToggleChatbot}
-          onMouseEnter={() => !hasScrolled && setShowTooltip(true)}
-          onMouseLeave={() => !hasScrolled && setShowTooltip(false)}
-          className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-[var(--color-text-primary)] text-[var(--color-bg)] flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
-          aria-controls="tod-chatbot-panel"
-          aria-expanded={isOpen}
-          aria-label={isOpen ? 'Close chatbot' : 'Open chatbot'}
-        >
-          <Icon name={isOpen ? 'close' : 'logo'} className={`w-6 h-6 md:w-7 md:h-7 transition-transform duration-300 ${isOpen ? 'rotate-90' : ''}`} />
-        </button>
-      </div>
-
+      <button
+        ref={toggleRef}
+        type="button"
+        onClick={isOpen ? close : () => setIsOpen(true)}
+        className="fixed bottom-4 right-4 z-50 flex size-12 items-center justify-center rounded-full bg-[var(--color-text-primary)] text-[var(--color-bg)] shadow-lg md:bottom-6 md:right-6 md:size-14"
+        aria-controls="tod-chatbot-panel"
+        aria-expanded={isOpen}
+        aria-label={isOpen ? 'Close chatbot' : 'Open chatbot'}
+      >
+        <Icon name={isOpen ? 'close' : 'logo'} className="size-6 md:size-7" />
+      </button>
       <div
         ref={chatbotPanelRef}
         id="tod-chatbot-panel"
-        className={`fixed bottom-20 right-4 md:bottom-24 md:right-6 z-50 w-[calc(100%-2rem)] max-w-sm h-[60vh] md:h-[60vh] bg-[var(--color-card-bg)] rounded-lg shadow-2xl border border-[var(--color-border)] flex flex-col transition-all duration-300 ease-in-out ${isOpen ? 'visible opacity-100 translate-y-0' : 'invisible opacity-0 translate-y-4 pointer-events-none'}`}
+        role="region"
+        aria-labelledby="tod-chatbot-title"
+        onKeyDown={event => { if (event.key === 'Escape') close(); }}
+        className={`fixed bottom-20 right-4 z-50 flex h-[min(60dvh,30rem)] w-[calc(100%-2rem)] max-w-sm flex-col rounded-xl border border-[var(--color-border)] bg-[var(--color-card-bg)] text-[var(--color-text-primary)] shadow-2xl md:bottom-24 md:right-6 ${isOpen ? 'visible' : 'invisible pointer-events-none'}`}
       >
-        <header className="p-4 border-b border-[var(--color-border)]">
-          <h2 className="font-heading font-bold text-lg">Chat with tod;</h2>
-          <p className="text-xs text-[var(--color-text-secondary)]">tod; will guide you</p>
+        <header className="border-b border-[var(--color-border)] px-4 py-3">
+          <h2 id="tod-chatbot-title" className="font-heading text-lg font-bold">Chat with tod;</h2>
         </header>
-
-        <div className="flex-1 p-4 overflow-y-auto">
-          {messages.map((msg) => (
-            <div key={msg.id} className={`flex my-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`px-3 py-2 rounded-lg max-w-[80%] text-sm ${msg.sender === 'user' ? 'bg-[var(--color-text-primary)] text-[var(--color-bg)]' : 'bg-[var(--color-border)]'}`}>
-                {msg.text}
+        <div ref={transcriptRef} role="log" aria-label="Conversation" aria-busy={isLoading} className="min-h-0 flex-1 overflow-y-auto scroll-auto p-4">
+          <p className="mb-3 text-sm">Ask about donations, recurring support, or feeding updates.</p>
+          {messages.length === 0 && (
+            <div className="flex flex-wrap gap-2">
+              {suggestedQuestions.map(question => (
+                <button key={question} type="button" onClick={() => void send(question)} className="rounded-full border border-[var(--color-border)] px-3 py-2 text-xs hover:bg-[var(--color-bg)]">
+                  {question}
+                </button>
+              ))}
+            </div>
+          )}
+          {messages.map(item => (
+            <div key={item.id} className={`my-2 flex ${item.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[90%] rounded-xl px-3 py-2 text-sm ${item.sender === 'user' ? 'wrap-break-word bg-[var(--color-text-primary)] text-[var(--color-bg)]' : 'border border-[var(--color-border)] bg-[var(--color-bg)]'}`}>
+                {item.sender === 'bot' ? <ChatReply text={item.text} /> : item.text}
               </div>
             </div>
           ))}
-          {isLoading && (
-             <div className="flex my-2 justify-start">
-              <div className="px-3 py-2 rounded-lg bg-[var(--color-border)] text-sm">
-                <Spinner label="Preparing a reply" />
-              </div>
-            </div>
+          {waitingForReply && <div className="px-3 py-2"><Spinner label="Preparing a reply" /></div>}
+          {error && (
+            <p role="alert" className="mt-3 text-sm">
+              {error}{' '}
+              <button type="button" className="underline" onClick={() => {
+                const last = lastPrompt.current;
+                if (last) void send(last.question, last.history, true);
+              }}>Try again</button>
+            </p>
           )}
-          <div ref={messagesEndRef} />
         </div>
-
-        <div className="p-4 border-t border-[var(--color-border)] flex items-center">
+        <form className="flex gap-2 border-t border-[var(--color-border)] p-3" onSubmit={event => {
+          event.preventDefault();
+          void send(input);
+        }}>
           <input
+            ref={inputRef}
             type="text"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyPress={handleKeyPress}
+            maxLength={CHAT_MESSAGE_LIMIT}
+            onChange={event => setInput(event.target.value)}
             aria-label="Chat message"
-            placeholder="Ask a question..."
-            className="flex-1 w-full p-2 text-sm bg-transparent rounded-md border border-[var(--color-border)] focus:ring-2 focus:ring-[var(--color-accent)] focus:outline-none"
-            disabled={isLoading}
+            placeholder="Ask a question"
+            className="min-w-0 flex-1 rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 text-base focus:ring-2 focus:ring-[var(--color-accent)] focus:outline-none"
           />
-          <button
-            onClick={handleSend}
-            className="ml-2 p-2 rounded-full bg-[var(--color-text-primary)] text-[var(--color-bg)] hover:opacity-80 disabled:opacity-50"
-            disabled={isLoading}
-            aria-label="Send message"
-          >
-            <Icon name="send" className="w-5 h-5" />
+          <button type="submit" disabled={!input.trim() || isLoading} aria-label="Send message"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--color-text-primary)] text-[var(--color-bg)] disabled:opacity-40">
+            <Icon name="send" className="size-5" />
           </button>
-        </div>
+        </form>
       </div>
     </>
   );
-};
-
-export default Chatbot;
+}
